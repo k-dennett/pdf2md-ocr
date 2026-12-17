@@ -10,7 +10,9 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from pdf2md_ocr import models
 from pdf2md_ocr.jobs import OUTPUT_DIRS, plan_job, record_digest
+from pdf2md_ocr.native import create_native_converter
 from pdf2md_ocr.progress import Progress
 
 
@@ -22,7 +24,7 @@ TOKENIZER_NOTICES = (
 )
 
 
-def load_converter(include_images):
+def load_converter(include_images, model):
     """Keep model initialization diagnostics other than known startup notices."""
     logger = logging.getLogger("torch.distributed.elastic.multiprocessing.redirects")
 
@@ -33,7 +35,7 @@ def load_converter(include_images):
     logger.addFilter(keep_record)
     try:
         with redirect_stdout(captured):
-            return create_converter(include_images)
+            return create_converter(include_images, model)
     finally:
         logger.removeFilter(keep_record)
         for line in captured.getvalue().splitlines():
@@ -41,14 +43,17 @@ def load_converter(include_images):
                 print(line, flush=True)
 
 
-def create_converter(include_images):
+def create_converter(include_images, model):
+    if model == "native":
+        return create_native_converter(include_images)
+
     from docling.datamodel.base_models import InputFormat
-    from docling.datamodel.pipeline_options import VlmConvertOptions, VlmPipelineOptions
+    from docling.datamodel.pipeline_options import VlmPipelineOptions
     from docling.document_converter import DocumentConverter, PdfFormatOption
     from docling.pipeline.vlm_pipeline import VlmPipeline
 
     options = VlmPipelineOptions(
-        vlm_options=VlmConvertOptions.from_preset("unlimited_ocr2_mlx"),
+        vlm_options=models.vlm_options(model),
         generate_picture_images=include_images,
         images_scale=2.0,
     )
@@ -63,7 +68,7 @@ def create_converter(include_images):
     return converter
 
 
-def export_markdown(document, destination, output_format):
+def export_markdown(document, destination, output_format, output, digest):
     from docling_core.types.doc import ImageRefMode
 
     image_mode = (
@@ -73,14 +78,18 @@ def export_markdown(document, destination, output_format):
     with TemporaryDirectory(dir=destination.parent) as temp_dir:
         temp_file = Path(temp_dir) / destination.name
         document.save_as_markdown(temp_file, image_mode=image_mode)
+        # An interruption between the two replacements must not leave a new
+        # document marked as the result of a previous model or input.
+        record_digest(output, destination, "")
         temp_file.replace(destination)
+        record_digest(output, destination, digest)
 
 
 def main():
     try:
         return run()
     except KeyboardInterrupt:
-        print("\nConversion interrupted.", file=sys.stderr)
+        print("\nConversión interrumpida.", file=sys.stderr)
         return 130
 
 
@@ -89,47 +98,80 @@ def parse_pages(value: str) -> tuple[int, int]:
         start, end = map(int, value.split("-"))
         if 1 <= start <= end <= sys.maxsize:
             return start, end
-    raise argparse.ArgumentTypeError("use START-END with 1 <= START <= END, e.g. 1-10")
+    raise argparse.ArgumentTypeError("indica un rango válido a partir de la página 1, por ejemplo 1-10")
+
+
+class SpanishHelp(argparse.HelpFormatter):
+    def add_usage(self, usage, actions, groups, prefix=None):
+        super().add_usage(usage, actions, groups, prefix or "Uso: ")
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(description="Convert PDFs to Markdown with local OCR.")
+    parser = argparse.ArgumentParser(
+        description="Convierte archivos PDF a Markdown en tu Mac.",
+        formatter_class=SpanishHelp,
+        add_help=False,
+        epilog="Prueba con pdf2md-ocr --input examples/sample.pdf --model granite-docling",
+    )
     try:
         release = version("pdf2md-ocr")
     except PackageNotFoundError:
-        release = "development"
-    parser.add_argument("--version", action="version", version=f"%(prog)s {release}")
-    parser.add_argument(
+        release = "desarrollo"
+
+    info = parser.add_argument_group("Ayuda y preparación")
+    info.add_argument("-h", "--help", action="help", help="Muestra esta guía y termina.")
+    info.add_argument(
+        "--version", action="version", version=f"%(prog)s {release}",
+        help="Muestra la versión instalada.",
+    )
+    action = info.add_mutually_exclusive_group()
+    action.add_argument(
         "--doctor", action="store_true",
-        help="Check the local OCR environment and exit",
+        help="Comprueba el Mac, las dependencias y el modelo seleccionado.",
     )
-    parser.add_argument(
-        "--format", choices=[*OUTPUT_DIRS, "both"], default="both",
-        help="Markdown output format (default: both)",
+    action.add_argument(
+        "--list-models", action="store_true", help="Muestra los modelos y el tamaño de cada descarga.",
     )
-    parser.add_argument(
-        "--input", type=Path, default=Path("input_pdfs"),
-        help="PDF file or directory to scan recursively (default: input_pdfs)",
+    action.add_argument(
+        "--download-model", type=models.parse_model, nargs="?", const=True, metavar="NOMBRE",
+        help="Descarga el modelo para usarlo sin conexión. Si omites el nombre, usa el de --model.",
     )
-    parser.add_argument(
-        "--output", type=Path, default=Path("output_markdown"),
-        help="Base output directory (default: output_markdown)",
-    )
-    parser.add_argument(
-        "--pages", type=parse_pages, metavar="START-END",
-        help="Convert this inclusive page range, counting from 1, to separate files",
-    )
-    parser.add_argument(
-        "--force", action="store_true",
-        help="Regenerate requested formats even when the PDF is unchanged",
-    )
-    parser.add_argument(
+    action.add_argument(
         "--dry-run", action="store_true",
-        help="Show pending conversions without loading the model or writing files",
+        help="Muestra el trabajo pendiente sin cargar modelos ni escribir archivos.",
     )
-    parser.add_argument(
+    conversion = parser.add_argument_group("Conversión")
+    conversion.add_argument(
+        "--input", type=Path, default=Path("input_pdfs"), metavar="RUTA",
+        help="PDF o carpeta con subcarpetas. Por defecto se usa input_pdfs/.",
+    )
+    conversion.add_argument(
+        "--output", type=Path, default=Path("output_markdown"), metavar="CARPETA",
+        help="Guarda los resultados aquí. Por defecto se usa output_markdown/.",
+    )
+    conversion.add_argument(
+        "--model", type=models.parse_model, metavar="NOMBRE",
+        help="Modelo de OCR. Por defecto se usa unlimited-ocr-2.",
+    )
+    conversion.add_argument(
+        "--mode", choices=("auto", "ocr"), default="auto",
+        help="Lee el texto de los PDF sencillos (auto) o usa siempre el modelo (ocr).",
+    )
+    conversion.add_argument(
+        "--format", choices=[*OUTPUT_DIRS, "both"], default="both",
+        help="Solo texto (text), con imágenes (images) o ambas versiones (both, por defecto).",
+    )
+    conversion.add_argument(
+        "--pages", type=parse_pages, metavar="INICIO-FIN",
+        help="Convierte un rango de páginas, incluidos los extremos. Usa 3-3 para la página 3.",
+    )
+    conversion.add_argument(
+        "--force", action="store_true",
+        help="Reemplaza los resultados solicitados aunque el PDF no haya cambiado.",
+    )
+    conversion.add_argument(
         "--verbose", action="store_true",
-        help="Show skipped PDFs and full error tracebacks",
+        help="Muestra los PDF omitidos y los detalles de los errores.",
     )
     return parser
 
@@ -142,7 +184,7 @@ def report_error(context, error, verbose):
         reason = error.__cause__ or error.__context__ or error
     print(f"{context}: {reason}", file=sys.stderr, flush=True)
     if "metal" in str(reason).lower():
-        print("Run in a native macOS session with access to the GPU.", file=sys.stderr)
+        print("Usa una terminal nativa de macOS con acceso a la GPU.", file=sys.stderr)
     if verbose:
         traceback.print_exception(error)
 
@@ -150,13 +192,23 @@ def report_error(context, error, verbose):
 def run():
     parser = build_parser()
     args = parser.parse_args()
+    if args.list_models:
+        models.list_models()
+        return 0
+    model = args.model or models.DEFAULT_MODEL
+    if args.download_model:
+        if args.download_model is not True:
+            if args.model and args.model != args.download_model:
+                parser.error("Elige un solo modelo para descargar.")
+            model = args.download_model
+        return models.download_model(model)
     if args.doctor:
         from pdf2md_ocr.doctor import run_doctor
 
-        return run_doctor()
+        return run_doctor(model)
 
     if args.output.exists() and not args.output.is_dir():
-        parser.error(f"Output must be a directory: {args.output}")
+        parser.error(f"La salida debe ser una carpeta. Revisa la ruta {args.output}")
     if args.input.is_dir():
         input_dir = args.input
         pdfs = sorted(
@@ -169,70 +221,83 @@ def run():
             stem = pdf.with_suffix("")
             if stem in sources:
                 parser.error(
-                    f"{sources[stem]} and {pdf} share an output name. Rename one PDF "
-                    "or convert them individually into separate output directories."
+                    f"{sources[stem]} y {pdf} producirían el mismo archivo. Cambia un nombre "
+                    "o convierte los PDF por separado en carpetas distintas."
                 )
             sources[stem] = pdf
     elif args.input.is_file() and args.input.suffix.lower() == ".pdf":
         input_dir = args.input.parent
         pdfs = [args.input]
     else:
-        parser.error(f"Input must be an existing PDF file or directory: {args.input}")
+        parser.error(f"Indica un PDF o una carpeta existente. Revisa la ruta {args.input}")
 
     failed = 0
     pending = []
     for pdf in pdfs:
         try:
-            job = plan_job(pdf, input_dir, args.output, args.format, args.pages, args.force)
+            job = plan_job(
+                pdf, input_dir, args.output, args.format, args.pages, args.force,
+                model=model, mode=args.mode,
+            )
         except OSError as error:
-            report_error(f"Error planning {pdf}", error, args.verbose)
+            report_error(f"Error al preparar {pdf}", error, args.verbose)
             failed += 1
             continue
         if job.destinations:
             pending.append(job)
         elif args.verbose:
-            print(f"Skipped (up to date): {pdf}")
+            print(f"Omitido (al día): {pdf}")
 
-    print(f"{len(pdfs)} PDFs found · {len(pending)} pending", flush=True)
+    print(f"PDF encontrados: {len(pdfs)} · Pendientes: {len(pending)}", flush=True)
     if args.dry_run:
         for job in pending:
-            print(f"Would convert {job.pdf}")
+            print(f"Se convertiría {job.pdf} ({method_name(job.engine)})")
             for destination in job.destinations.values():
                 print(f"  -> {destination}")
         return int(bool(failed))
-    if pending and (platform.system(), platform.machine()) != ("Darwin", "arm64"):
-        parser.error("OCR requires macOS on Apple Silicon and a native arm64 Python.")
+    if any(job.engine != "native" for job in pending) and (
+        platform.system(), platform.machine()
+    ) != ("Darwin", "arm64"):
+        parser.error("El OCR requiere un Mac con Apple Silicon y Python nativo para arm64.")
 
-    converter = None
-    include_images = any("images" in job.destinations for job in pending)
+    converters = {}
+    images_needed = {job.engine for job in pending if "images" in job.destinations}
     options = {"page_range": args.pages} if args.pages else {}
     completed = 0
     for index, job in enumerate(pending, 1):
-        print(f"[{index}/{len(pending)}] {job.pdf}", flush=True)
+        engine = job.engine
+        print(f"[{index}/{len(pending)}] {job.pdf} ({method_name(engine)})", flush=True)
         try:
             with Progress() as progress:
-                if converter is None:
-                    progress.update("Loading model")
-                    converter = load_converter(include_images)
+                if engine not in converters:
+                    progress.update("Leyendo el texto del PDF" if engine == "native" else "Cargando el modelo")
+                    converters[engine] = load_converter(engine in images_needed, engine)
+                converter = converters[engine]
                 result = converter.convert(job.pdf, progress_callback=progress.on_event, **options)
                 if result.status != "success":
                     details = ", ".join(error.error_message for error in result.errors)
                     raise RuntimeError(f"{result.status.value} {details}".strip())
+                if engine == "native" and not any(item.text.strip() for item in result.document.texts):
+                    raise RuntimeError("No se extrajo texto del PDF. Vuelve a intentarlo con --mode ocr.")
                 for output_format, destination in job.destinations.items():
-                    label = "text" if output_format == "text" else "with images"
-                    progress.update(f"Saving Markdown ({label})")
-                    export_markdown(result.document, destination, output_format)
-                    record_digest(args.output, destination, job.digest)
-                    progress.console.print(f"  Saved {destination}")
+                    label = "solo texto" if output_format == "text" else "con imágenes"
+                    progress.update(f"Guardando Markdown ({label})")
+                    export_markdown(result.document, destination, output_format, args.output, job.digest)
+                    progress.console.print(f"  Archivo guardado en {destination}")
                 del result
                 completed += 1
         except Exception as error:
-            if converter is None:
-                report_error("Error loading model", error, args.verbose)
-                print("Run pdf2md-ocr --doctor to check your environment.", file=sys.stderr)
+            if engine not in converters:
+                report_error(f"Error al iniciar {method_name(engine)}", error, args.verbose)
+                name = models.MODELS[model].cli_name
+                print(f"Comprueba la instalación con pdf2md-ocr --doctor --model {name}.", file=sys.stderr)
                 return 1
             failed += 1
-            report_error(f"Error processing {job.pdf}", error, args.verbose)
+            report_error(f"Error al procesar {job.pdf}", error, args.verbose)
 
-    print(f"Completed: {completed}. Failed: {failed}.")
+    print(f"Completados: {completed} · Con errores: {failed}")
     return int(bool(failed))
+
+
+def method_name(engine):
+    return "texto del PDF" if engine == "native" else models.MODELS[engine].name

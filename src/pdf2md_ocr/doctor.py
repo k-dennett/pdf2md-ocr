@@ -1,54 +1,30 @@
 """Check the local OCR environment without downloading or loading model weights."""
 
-import json
 import platform
 import sys
 from importlib import metadata
-from pathlib import Path
+
+from pdf2md_ocr.models import DEFAULT_MODEL, MODELS, model_status
 
 
-def _check_metal():
+def _check_metal() -> tuple[str, float]:
     import mlx.core as mx
 
     if not mx.metal.is_available():
-        raise RuntimeError("No Metal device available")
+        raise RuntimeError("Metal no detectó una GPU disponible")
     # Force evaluation. Importing MLX alone can succeed with an unusable GPU.
     mx.sum(mx.arange(32), stream=mx.gpu).item()
     info = mx.device_info()
-    return f"{info['device_name']}, {info['memory_size'] / 2**30:.0f} GiB unified memory"
+    return info["device_name"], info["memory_size"] / 2**30
 
 
-def _weights_present(snapshot: Path) -> bool:
-    index = snapshot / "model.safetensors.index.json"
-    if not index.is_file():
-        return False
-    manifest = json.loads(index.read_text(encoding="utf-8"))
-    shards = set(manifest["weight_map"].values())
-    files = [snapshot / name for name in shards]
-    return (
-        bool(files)
-        and all(path.is_file() and path.stat().st_size > 0 for path in files)
-        and sum(path.stat().st_size for path in files) >= manifest["metadata"]["total_size"]
-    )
-
-
-def _model_status():
-    from docling.datamodel.stage_model_specs import VLM_CONVERT_UNLIMITED_OCR2_MLX
-    from huggingface_hub.constants import HF_HUB_CACHE, HF_HUB_OFFLINE
-
-    spec = VLM_CONVERT_UNLIMITED_OCR2_MLX.model_spec
-    folder = "models--" + spec.default_repo_id.replace("/", "--")
-    snapshot = Path(HF_HUB_CACHE) / folder / "snapshots" / spec.revision
-    return _weights_present(snapshot), HF_HUB_OFFLINE
-
-
-def run_doctor() -> int:
+def run_doctor(model: str = DEFAULT_MODEL) -> int:
     failed = False
 
     def report(ok, message):
         nonlocal failed
         failed |= not ok
-        print(f"[{'OK' if ok else 'FAIL'}] {message}")
+        print(f"[{'OK' if ok else 'ERROR'}] {message}")
 
     system = platform.system()
     machine = platform.machine()
@@ -57,33 +33,54 @@ def run_doctor() -> int:
         system == "Darwin" and machine == "arm64" and int(macos.split(".")[0] or 0) >= 14
     )
     host = f"macOS {macos}" if system == "Darwin" else system
-    report(compatible, f"{host} ({machine}) — requires macOS 14+ on Apple Silicon")
-    report(sys.version_info[:2] == (3, 12), f"Python {platform.python_version()} — requires 3.12")
+    platform_info = f"{host} ({machine})"
+    if not compatible:
+        platform_info += ". Se necesita un Mac con Apple Silicon y macOS 14 o posterior."
+    report(compatible, platform_info)
+    python_ok = sys.version_info[:2] == (3, 12)
+    requirement = "" if python_ok else ". Instala Python 3.12."
+    report(python_ok, f"Python {platform.python_version()}{requirement}")
 
     missing = []
-    for package in ("docling", "docling-core", "mlx", "mlx-vlm", "rich"):
+    packages = ("docling", "docling-core", "pypdfium2", "mlx", "mlx-vlm", "rich", "huggingface-hub")
+    for package in packages:
         try:
             report(True, f"{package} {metadata.version(package)}")
         except metadata.PackageNotFoundError:
             missing.append(package)
-            report(False, f"{package} missing — reinstall the project in this environment")
+            report(False, f"Falta {package}. Reinstala el proyecto en este entorno.")
 
     if compatible and "mlx" not in missing:
         try:
-            report(True, f"Metal: {_check_metal()}")
+            device, memory = _check_metal()
+            report(True, f"{device} con Metal y {memory:.0f} GiB de memoria unificada")
+            if memory <= 8 and model == DEFAULT_MODEL:
+                print(
+                    "[INFO] Este Mac podría quedarse sin memoria con Unlimited-OCR 2. "
+                    "Prueba un modelo más liviano con --model granite-docling."
+                )
         except Exception as error:
-            report(False, f"Metal: {error}. Run in a local terminal with GPU access.")
+            report(
+                False,
+                "No se pudo usar Metal. Ejecuta el comando en Terminal con acceso a la GPU."
+                f"\n  {error}",
+            )
 
-    if "docling" not in missing:
+    if "huggingface-hub" not in missing:
+        spec = MODELS[model]
         try:
-            cached, offline = _model_status()
+            cached, offline = model_status(model)
             if cached:
-                report(True, "Unlimited-OCR 2 weights found in the Hugging Face cache")
+                report(True, f"{spec.name} está listo para usarse sin conexión.")
             elif offline:
-                report(False, "Model weights missing or incomplete. Unset HF_HUB_OFFLINE for first use.")
+                report(
+                    False,
+                    f"Faltan archivos de {spec.name}. Conéctate a internet, "
+                    "ejecuta unset HF_HUB_OFFLINE y vuelve a intentarlo.",
+                )
             else:
-                print("[INFO] First conversion will download missing model files (up to 6.7 GB).")
+                print(f"[INFO] La primera vez que uses OCR se descargará {spec.name} (unos {spec.size}).")
         except Exception as error:
-            report(False, f"Cannot inspect the model cache: {error}")
+            report(False, f"No se pudo comprobar la descarga de {spec.name}. {error}")
 
     return int(failed)

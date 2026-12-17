@@ -1,23 +1,24 @@
 # pdf2md-ocr
 
-[Español](README.es.md) · [Sample PDF](examples/sample.pdf) · [Markdown result](examples/sample.md) · [Changelog](CHANGELOG.md)
+Convierte PDF escaneados o digitales a Markdown en un **Mac con Apple Silicon**. Procesa una página o una carpeta completa y obtén dos versiones en una sola pasada, una de texto y otra con imágenes. Los documentos se procesan en tu Mac.
 
-Convert scanned or digital PDFs to Markdown on an **Apple Silicon Mac**. Process a single page, a document or a folder tree. One OCR pass produces a text version and a second version with embedded images.
+[Instalación](#instalación) · [Qué modelo elegir](#qué-modelo-elegir) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [English](README.en.md)
+
+## Qué aporta frente a Docling
+
+[Docling](https://docling-project.github.io/docling/reference/cli/) hace la conversión y permite elegir entre muchos modelos y formatos. **pdf2md-ocr** te ayuda a mantener al día una colección de documentos en Markdown.
+
+Si ya convertiste 500 documentos y agregas cinco, vuelve a ejecutar el mismo comando. Solo procesa los cinco nuevos, conserva las subcarpetas y genera ambas versiones sin repetir el OCR. Con `--dry-run` puedes revisar el trabajo pendiente antes de empezar. Si necesitas otros formatos de salida o más modelos, conviene usar Docling directamente.
 
 <table>
-<tr><th>Original PDF</th><th>Markdown from the sample</th></tr>
+<tr><th>PDF de ejemplo</th><th>Resultado con Unlimited-OCR 2</th></tr>
 <tr>
-<td width="42%"><a href="examples/sample.pdf"><img src="examples/sample.png" alt="Spanish science worksheet showing a bean plant and a table of measurements" width="310"></a></td>
+<td width="38%"><a href="examples/sample.pdf"><img src="examples/sample.png" alt="Ficha de ciencias con una planta de poroto y una tabla de mediciones" width="260"></a></td>
 <td valign="top">
 
-```markdown
-# ¿Cuánto creció el poroto?
+**¿Cuánto creció el poroto?**
 
-En el huerto del curso plantamos un poroto
-y medimos la altura del tallo cada tres días.
-```
-
-The sample is a one-page science worksheet with fictional data. OCR recovered the table below and detected the illustration.
+En el huerto del curso plantamos un poroto y medimos la altura del tallo cada tres días.
 
 | Día | Altura del tallo | Observación |
 |---|---|---|
@@ -25,114 +26,143 @@ The sample is a one-page science worksheet with fictional data. OCR recovered th
 | 4 | 4,0 cm | Se abren las dos primeras hojas. |
 | 7 | 8,5 cm | Se observan seis hojas. |
 
-[Read the complete output](examples/sample.md)
+[Ver el PDF](examples/sample.pdf) · [Leer el Markdown completo](examples/sample.md)
 
 </td></tr>
 </table>
 
-## Before you install
+## Qué modelo elegir
 
-| Requirement | What to check |
+Necesitas un Mac con chip **M1 o posterior**, [macOS 14 o posterior y acceso a Metal](https://ml-explore.github.io/mlx/build/html/install.html). Puede ser un MacBook Air, MacBook Pro, iMac, Mac mini, Mac Studio o Mac Pro con Apple Silicon. Los Mac con Intel quedan fuera.
+
+| Memoria unificada | Recomendación |
 |---|---|
-| Mac | Apple Silicon, macOS 14 or later and access to Metal. [MLX requirements](https://ml-explore.github.io/mlx/build/html/install.html) |
-| Python | Native arm64 Python **3.12.x**. This project currently requires that minor version. |
-| Storage | Allow at least 10 GB for setup, plus your files. The model is about 6.7 GB and the tested environment used about 1.9 GB. |
-| Memory | Tested on an Apple M4 with 16 GB unified memory. The minimum has not been measured. |
-| Network | Needed for installation and the first model download. OCR runs locally on your Mac. |
+| **8 GB** | Empieza con `--model granite-docling` y una página. También puedes probar SmolDocling. Evita Unlimited-OCR 2, que superó los 10 GB en nuestra prueba. |
+| **16 GB** | Recomendados para Unlimited-OCR 2 si trabajas con escaneos, nombres o tablas. Probamos los tres modelos en un M4 de 16 GB. |
+| **24 GB o más** | Más margen para documentos largos, muchas imágenes o varias aplicaciones abiertas. |
 
-The installer handles Docling, MLX-VLM and Rich. You do not need Docker, Tesseract, Poppler, an API key or a paid OCR service. Git is optional if you download the ZIP.
+Solo medimos el M4 de 16 GB. Como referencia, [okraPDF probó Granite Docling con Docling en un M1 de 8 GB](https://okrapdf.com/blog/parse-pdf-offline-docling-chandra-ollama/). El consumo depende del documento y de las demás aplicaciones abiertas.
 
-## Install
+## Instalación
 
-Open Terminal. [Download the ZIP](https://github.com/k-dennett/pdf2md-ocr/archive/refs/heads/main.zip), extract it and enter the directory containing `pyproject.toml`, or use Git.
+Usa **Python 3.12** para Apple Silicon. Puedes instalarlo desde [Python.org](https://www.python.org/downloads/macos/) o con `brew install python@3.12`. Reserva unos 10 GB de disco para instalar el programa y el modelo predeterminado, además del espacio para tus archivos.
+
+Abre Terminal y descarga el proyecto. También puedes [descargar el ZIP](https://github.com/k-dennett/pdf2md-ocr/archive/refs/heads/main.zip), descomprimirlo y entrar en la carpeta que contiene `pyproject.toml`.
 
 ```sh
 git clone https://github.com/k-dennett/pdf2md-ocr.git
 cd pdf2md-ocr
 ```
 
-### With Python and pip
-
-Install Python 3.12 from [Python.org](https://www.python.org/downloads/macos/) or use `brew install python@3.12` if you already use Homebrew. The first command below should print `3.12.x arm64`.
-
 ```sh
-python3.12 -c 'import platform; print(platform.python_version(), platform.machine())'
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
-pdf2md-ocr --doctor
+pdf2md-ocr --list-models
 ```
 
-### With uv
+<details>
+<summary>Instalar con uv en lugar de pip</summary>
 
-If [uv](https://docs.astral.sh/uv/) is available, you can use this sequence instead. It can provision Python 3.12 for you.
+Si tienes [uv](https://docs.astral.sh/uv/), puede instalar Python 3.12 por ti. Desde la carpeta del proyecto ejecuta este bloque en lugar del anterior.
 
 ```sh
 uv venv --python 3.12 .venv
 source .venv/bin/activate
 uv pip install .
-pdf2md-ocr --doctor
+pdf2md-ocr --list-models
 ```
 
-In a new terminal, run `source .venv/bin/activate` from the project directory. You can also use `.venv/bin/pdf2md-ocr` directly.
+</details>
 
-## First conversion
+Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv/bin/activate`.
+
+## Primera conversión
+
+**Con 8 GB o si prefieres una descarga pequeña**, prueba Granite Docling.
 
 ```sh
+pdf2md-ocr --doctor --model granite-docling
+pdf2md-ocr --input examples/sample.pdf --model granite-docling
+```
+
+**Con 16 GB o más**, prueba Unlimited-OCR 2 de Baidu, el modelo predeterminado.
+
+```sh
+pdf2md-ocr --doctor
 pdf2md-ocr --input examples/sample.pdf
 ```
 
-The first conversion downloads [Unlimited-OCR 2 in MLX format](https://huggingface.co/mlx-community/Unlimited-OCR-2-bf16) to the Hugging Face cache. [Docling](https://docling-project.github.io/docling/usage/model_catalog/) uses the `unlimited_ocr2_mlx` preset and a fixed revision of the model derived from [Baidu's Unlimited-OCR 2](https://huggingface.co/baidu/Unlimited-OCR-2). The CLI processes the PDF locally. To require offline operation after download, prefix the command with `HF_HUB_OFFLINE=1`.
+`--doctor` revisa el equipo y avisa si falta el modelo. La primera conversión que necesita OCR lo descarga de Hugging Face y lo carga automáticamente. No necesitas una clave de API ni iniciar un servidor. Indica `--model` en cada comando si prefieres un modelo distinto al predeterminado.
 
-| File | What you get |
+| Archivo generado | Contenido |
 |---|---|
-| `output_markdown/text/sample.md` | Text and tables with `<!-- image -->` placeholders |
-| `output_markdown/with-images/sample.md` | Markdown with detected images embedded as data URLs |
+| `output_markdown/text/sample.md` | Texto y tablas con un marcador donde se detectó una imagen |
+| `output_markdown/with-images/sample.md` | El mismo documento con las imágenes detectadas incrustadas |
 
-Compare the result with the original before relying on names, numbers or complex tables. OCR may change the reading order or omit headers and footers.
+### Preparar el Mac para trabajar sin conexión
 
-## Batch conversion
+Con `pdf2md-ocr --download-model` descargas el modelo predeterminado. Para descargar solo Granite Docling, indica su nombre. Puedes sustituir `granite-docling` por `unlimited-ocr-2` o `smoldocling` en ambos comandos.
 
 ```sh
-# Create the default folder, then place your PDFs and subfolders in it.
-mkdir -p input_pdfs
-pdf2md-ocr --dry-run --verbose
-pdf2md-ocr
-
-# Choose a folder and save only text.
-pdf2md-ocr --input "/path/to/my PDFs" --output "output_markdown/reports" --format text
-
-# Extract pages 2 through 5 into report.pages-2-5.md.
-pdf2md-ocr --input report.pdf --pages 2-5
-
-# Rebuild the sample with embedded images.
-pdf2md-ocr --input examples/sample.pdf --format images --force
+pdf2md-ocr --download-model granite-docling
+HF_HUB_OFFLINE=1 pdf2md-ocr --input examples/sample.pdf --model granite-docling --output prueba-sin-conexion
 ```
 
-| Option | Behavior |
-|---|---|
-| `--input PATH` | Single PDF or recursive folder. Defaults to `input_pdfs/`. Extensions are case-insensitive. |
-| `--output DIR` | Defaults to `output_markdown/`. Preserves subfolders relative to the input directory. |
-| `--format both` | Default. Use `text` or `images` to create just one version. |
-| `--pages START-END` | Inclusive range starting at 1. Use `3-3` for a single page. Ranges get separate filenames. |
-| `--dry-run` | Show pending conversions and paths without loading the model or writing files. |
-| `--force` | Replace the requested outputs even if the PDF is unchanged. |
-| `--verbose` | Show skipped inputs and full error details. |
-| `--doctor` | Check platform, packages, Metal and cached weights without downloading the model. |
-| `--version`, `--help` | Print the installed version or command reference. |
+## Convertir una carpeta o un rango de páginas
 
-**Running again.** Each output has a SHA-256 fingerprint of the PDF in `.pdf2md-ocr/` under the output directory. An unchanged PDF only needs missing formats. A changed PDF regenerates the requested formats and may overwrite manual edits. Older outputs without fingerprints use modification dates. Use separate output folders for unrelated files with identical names.
+```sh
+# Revisa qué archivos se procesarían y con qué método.
+pdf2md-ocr --input "mis PDF" --model granite-docling --output resultados --dry-run --verbose
 
-**Progress and errors.** The time estimate appears after at least five processed pages and 30 seconds of OCR. Redirected logs include a status update every 30 seconds. A bad PDF leaves the rest of the batch running. A model startup failure stops the batch. After Ctrl+C, rerun the command to restart the interrupted document or page range. Exit codes are `0` for success, `1` for processing or diagnostic failures, `2` for invalid arguments and `130` for interruption.
+# Convierte la carpeta y sus subcarpetas con el modelo liviano.
+pdf2md-ocr --input "mis PDF" --output resultados --model granite-docling
 
-## Troubleshooting
+# Guarda solo el texto de las páginas 2 a 5.
+pdf2md-ocr --input informe.pdf --pages 2-5 --format text --model granite-docling
+```
 
-- **Python is missing or shows `x86_64`.** Open a native terminal. With pyenv, use `pyenv versions` and choose an installed 3.12 version, e.g. `PYENV_VERSION=3.12.2 python3.12 -m venv .venv`. The uv steps above also work.
-- **`No module named pip` in a uv environment.** Activate the environment and use `uv pip install .`.
-- **Metal or MLX errors.** Run `pdf2md-ocr --doctor` in a terminal with GPU access. An isolated session can hide Metal even when MLX is installed.
-- **Missing weights.** An informational message before the first run is expected. Check free space and internet access, then run `unset HF_HUB_OFFLINE` and retry.
-- **Missing input.** Use `--input examples/sample.pdf` or create `input_pdfs/`. Relative paths start in the current working directory.
+Sin `--input`, el programa busca PDF en `input_pdfs/`. Para una sola página usa `--pages 3-3`. Cada rango genera archivos independientes. Usa `--format images` para obtener solo la versión con imágenes.
 
-## Development and license
+**PDF con texto seleccionable.** En el modo automático se lee el texto directamente si todas las páginas elegidas tienen una estructura sencilla. Si alguna parece un escaneo o tiene una composición compleja, el modelo procesa todo el rango. Para recuperar mejor títulos o tablas, prueba `--mode ocr`.
 
-See [Contributing](CONTRIBUTING.md) for tests and development setup. The project is distributed under the [MIT License](LICENSE). Dependencies and downloaded model weights retain their own licenses.
+**Al repetir el comando**, se omiten los resultados al día. Si falta una versión, se genera solo esa. Cambiar el PDF, el método o el modelo de OCR utilizado puede reemplazar archivos. Guarda tus ediciones aparte y usa otro `--output` para comparar modelos. Con `--force` puedes regenerar los resultados solicitados.
+
+## Qué tan bueno es el OCR
+
+### Prueba local en español
+
+Convertimos tres PDF de una página en un **M4 con 16 GB**. Usamos la ficha de ciencias, una carta y un comprobante inclinado de bajo contraste. Medimos la conversión completa de los tres documentos, incluida la carga del modelo y las dos versiones de Markdown, sin contar la descarga.
+
+| Modelo disponible | Descarga | Pico de memoria | Tiempo del lote | Errores en 316 palabras y números |
+|---|---:|---:|---:|---:|
+| [Unlimited-OCR 2](https://huggingface.co/mlx-community/Unlimited-OCR-2-bf16) | 6,85 GB | 10,3 GB | 38,0 s | 11 |
+| [Granite Docling 258M](https://huggingface.co/ibm-granite/granite-docling-258M-mlx) | 640 MB | 3,0 GB | 16,1 s | 12 |
+| [SmolDocling 256M](https://huggingface.co/docling-project/SmolDocling-256M-preview-mlx-bf16) | 518 MB | 2,8 GB | 15,9 s | 14 |
+
+**Granite Docling** tardó menos de la mitad que Unlimited-OCR 2 y cometió un error más. Solo **Unlimited-OCR 2** escribió «Ñuñoa» correctamente. Los tres recuperaron las tres filas de la tabla y omitieron el encabezado y el pie de la ficha. Compara nombres, cifras y tablas con el original antes de usar el resultado.
+
+Usamos la mediana de tres rondas y el mayor consumo del proceso observado en macOS. Contamos palabras y números omitidos, añadidos o cambiados, incluidas las tildes. Es una muestra pequeña con datos ficticios. [Cómo repetir la prueba](CONTRIBUTING.md#comparar-los-modelos).
+
+### Comparación con otros modelos de IA
+
+En una [evaluación de IBM de 20.502 páginas y 12.671 tablas](https://arxiv.org/html/2611.37727v1#S9), Unlimited-OCR 2 superó a Granite Docling 258M en texto y detección de tablas. Los modelos más recientes de IBM lograron mayor similitud de texto. En ambas columnas, un valor más alto es mejor.
+
+| Modelo | Similitud con el texto de referencia | Tablas localizadas | Disponible aquí |
+|---|---:|---:|---|
+| Granite Docling V2 2B | 95,8 % | 70,6 % | No |
+| Granite Docling V2 500M | 94,0 % | 67,7 % | No |
+| MinerU 2.5 Pro | 93,0 % | 72,0 % | No |
+| **Unlimited-OCR 2** | **88,2 %** | **69,2 %** | Sí |
+| Granite Docling 258M | 76,7 % | 50,5 % | Sí |
+
+IBM comparó el texto completo de cada página, incluidas las celdas de tablas. Localizar una tabla no garantiza que cada celda sea correcta. Este estudio usa documentos y criterios distintos de la prueba local. IBM no incluyó SmolDocling en esas dos tablas.
+
+## Si algo falla
+
+- **No se encuentra el comando.** Activa el entorno con `source .venv/bin/activate` o ejecuta `.venv/bin/pdf2md-ocr --help`.
+- **Falla la descarga.** Revisa la conexión y el espacio libre. Ejecuta `unset HF_HUB_OFFLINE` y repite `--download-model` con el nombre elegido.
+- **Falla Metal o falta memoria.** Ejecuta `pdf2md-ocr --doctor` en Terminal. Comprueba que Python sea nativo para arm64. Cierra aplicaciones pesadas y prueba `--model granite-docling --pages 1-1`.
+- **Se interrumpió un lote.** Repite el comando para retomar los documentos pendientes. El documento interrumpido comienza de nuevo. Usa `--verbose` para revisar los errores.
+
+[Guía de contribución](CONTRIBUTING.md) · [Historial de cambios](CHANGELOG.md) · [Licencia MIT](LICENSE). Las dependencias y los modelos conservan sus propias licencias.

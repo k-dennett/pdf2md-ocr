@@ -8,9 +8,9 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import call, patch
 
-from pdf2md_ocr import cli
+from pdf2md_ocr import cli, models
 
 
 def convert(pdf, **kwargs):
@@ -20,7 +20,7 @@ def convert(pdf, **kwargs):
     def save_as_markdown(path, *, image_mode):
         path.write_text(f"{image_mode}: {contents}")
 
-    document = SimpleNamespace(save_as_markdown=save_as_markdown)
+    document = SimpleNamespace(save_as_markdown=save_as_markdown, texts=[SimpleNamespace(text=contents)])
     return SimpleNamespace(status="success", document=document)
 
 
@@ -41,6 +41,7 @@ class CliTests(unittest.TestCase):
         doc = SimpleNamespace(ImageRefMode=modes)
         self.enterContext(patch.dict(sys.modules, {"docling_core.types.doc": doc}))
         self.load = self.enterContext(patch.object(cli, "load_converter"))
+        self.detect = self.enterContext(patch("pdf2md_ocr.jobs.has_native_text", return_value=False))
         self.convert = self.load.return_value.convert
         self.convert.side_effect = convert
 
@@ -70,7 +71,7 @@ class CliTests(unittest.TestCase):
         (subdir / "sample.PDF").write_text("nested")
         (subdir / "notes.txt").write_text("ignored")
         self.assertEqual(self.invoke(), 0)
-        self.load.assert_called_once_with(True)
+        self.load.assert_called_once_with(True, models.DEFAULT_MODEL)
         self.assertEqual(self.convert.call_count, 2)
         self.assertEqual(self.text.read_text(), "placeholder: original")
         self.assertEqual(self.images.read_text(), "embedded: original")
@@ -85,7 +86,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.invoke(), 0)
         self.load.assert_not_called()
         self.assertEqual(self.invoke("--force", "--format", "text"), 0)
-        self.load.assert_called_once_with(False)
+        self.load.assert_called_once_with(False, models.DEFAULT_MODEL)
         self.convert.assert_called_once()
 
     def test_missing_format_does_not_overwrite_existing_one(self):
@@ -94,7 +95,7 @@ class CliTests(unittest.TestCase):
         self.images.write_text("manual edit")
         self.load.reset_mock()
         self.assertEqual(self.invoke(), 0)
-        self.load.assert_called_once_with(False)
+        self.load.assert_called_once_with(False, models.DEFAULT_MODEL)
         self.assertTrue(self.text.exists())
         self.assertEqual(self.images.read_text(), "manual edit")
 
@@ -162,8 +163,116 @@ class CliTests(unittest.TestCase):
     def test_doctor_skips_input_validation_and_propagates_exit_code(self):
         with patch("pdf2md_ocr.doctor.run_doctor", return_value=1) as doctor:
             self.assertEqual(self.invoke("--doctor", source=self.source / "missing"), 1)
-            doctor.assert_called_once_with()
+            doctor.assert_called_once_with(models.DEFAULT_MODEL)
+            self.assertEqual(self.invoke("--doctor", "--model", "granite-docling"), 1)
+            doctor.assert_called_with("granite_docling")
         self.load.assert_not_called()
+
+    def test_model_commands_work_without_input_or_converter(self):
+        self.assertEqual(self.invoke("--list-models", source=self.source / "missing"), 0)
+        self.assertIn("unlimited-ocr-2", self.stdout.getvalue())
+        with patch.object(models, "download_model", return_value=0) as download:
+            self.assertEqual(self.invoke("--download-model", "granite-docling"), 0)
+            download.assert_called_once_with("granite_docling")
+            self.assertEqual(self.invoke("--download-model"), 0)
+            download.assert_called_with(models.DEFAULT_MODEL)
+            download.return_value = 1
+            self.assertEqual(self.invoke("--model", "smoldocling", "--download-model"), 1)
+            download.assert_called_with("smoldocling")
+            self.assertEqual(self.invoke("--download-model", "--dry-run"), 2)
+            self.assertEqual(self.invoke("--model", "smoldocling", "--download-model", "granite-docling"), 2)
+            self.assertEqual(download.call_count, 3)
+        self.assertEqual(self.invoke("--model", "unknown"), 2)
+        self.detect.assert_not_called()
+        self.load.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_switch_model_only_refreshes_requested_formats(self):
+        self.assertEqual(self.invoke(), 0)
+        self.load.reset_mock()
+        self.assertEqual(self.invoke("--model", "granite-docling", "--format", "text"), 0)
+        self.load.assert_called_once_with(False, "granite_docling")
+        self.load.reset_mock()
+        self.assertEqual(self.invoke("--model", "granite_docling", "--format", "text"), 0)
+        self.load.assert_not_called()
+        self.assertEqual(self.invoke("--model", "granite-docling"), 0)
+        self.load.assert_called_once_with(True, "granite_docling")
+        self.load.reset_mock()
+        self.assertEqual(self.invoke(), 0)
+        self.load.assert_called_once_with(True, models.DEFAULT_MODEL)
+
+    def test_old_output_is_only_reused_with_original_model(self):
+        from hashlib import sha256
+
+        self.assertEqual(self.invoke(), 0)
+        old = self.output / ".pdf2md-ocr/text/sample.sha256"
+        old.write_text(sha256(self.pdf.read_bytes()).hexdigest() + "\n")
+        self.load.reset_mock()
+        self.assertEqual(self.invoke("--format", "text"), 0)
+        self.load.assert_not_called()
+        self.assertEqual(self.invoke("--format", "text", "--model", "smoldocling"), 0)
+        self.load.assert_called_once_with(False, "smoldocling")
+
+    def test_method_preview_and_forced_ocr_on_native_document(self):
+        self.detect.return_value = True
+        self.assertEqual(self.invoke("--dry-run", "--pages", "1-3"), 0)
+        self.detect.assert_called_once_with(self.pdf, (1, 3))
+        self.assertIn("texto del PDF", self.stdout.getvalue())
+        self.load.assert_not_called()
+        self.assertEqual(self.invoke(), 0)
+        self.load.assert_called_once_with(True, "native")
+        self.load.reset_mock()
+        self.assertEqual(self.invoke("--model", "smoldocling"), 0)
+        self.load.assert_not_called()
+        self.detect.reset_mock()
+        self.assertEqual(self.invoke("--mode", "ocr", "--model", "smoldocling"), 0)
+        self.detect.assert_not_called()
+        self.load.assert_called_once_with(True, "smoldocling")
+        self.load.reset_mock()
+        self.assertEqual(self.invoke(), 0)
+        self.load.assert_called_once_with(True, "native")
+
+    def test_legacy_ocr_does_not_mix_with_direct_text(self):
+        from hashlib import sha256
+
+        self.assertEqual(self.invoke("--format", "text"), 0)
+        old = self.output / ".pdf2md-ocr/text/sample.sha256"
+        old.write_text(sha256(self.pdf.read_bytes()).hexdigest() + "\n")
+        self.detect.return_value = True
+        self.text.write_text("old OCR")
+        self.assertEqual(self.invoke(), 0)
+        self.assertEqual(self.text.read_text(), "placeholder: original")
+        self.assertEqual(self.images.read_text(), "embedded: original")
+
+    def test_failed_final_record_never_reuses_the_wrong_model(self):
+        self.assertEqual(self.invoke("--format", "text"), 0)
+        save_record = cli.record_digest
+
+        def fail_after_replacement(output, destination, digest):
+            if digest:
+                raise OSError("disk full")
+            save_record(output, destination, digest)
+
+        with patch.object(cli, "record_digest", side_effect=fail_after_replacement):
+            self.assertEqual(self.invoke("--format", "text", "--model", "smoldocling"), 1)
+        self.load.reset_mock()
+        self.assertEqual(self.invoke("--format", "text"), 0)
+        self.load.assert_called_once_with(False, models.DEFAULT_MODEL)
+
+    def test_mixed_batch_initializes_each_converter_once(self):
+        (self.source / "scan.pdf").write_text("scan")
+        (self.source / "text.pdf").write_text("text")
+        self.detect.side_effect = lambda path, pages: path.name != "scan.pdf"
+        self.assertEqual(self.invoke("--model", "smoldocling"), 0)
+        self.assertEqual(self.load.call_args_list, [call(True, "native"), call(True, "smoldocling")])
+        self.assertEqual(self.convert.call_count, 3)
+
+    def test_no_empty_native_export(self):
+        self.pdf.write_text(" ")
+        self.detect.return_value = True
+        self.assertEqual(self.invoke(), 1)
+        self.assertIn("--mode ocr", self.stderr.getvalue())
+        self.assertFalse(self.text.exists())
 
     def test_version_skips_input_validation(self):
         self.assertEqual(self.invoke("--version", source=self.source / "missing"), 0)

@@ -1,5 +1,4 @@
 import sys
-from datetime import timedelta
 from math import ceil
 from threading import Event, Thread
 from time import monotonic
@@ -9,17 +8,23 @@ from rich.live import Live
 from rich.progress import (
     BarColumn,
     Progress as PageProgress,
-    TaskProgressColumn,
     TextColumn,
 )
 from rich.text import Text
 
 
 PHASE_LABELS = {
-    "build": "Processing pages",
-    "assemble": "Assembling document",
-    "enrich": "Finalizing document",
+    "build": "Procesando páginas",
+    "assemble": "Uniendo páginas",
+    "enrich": "Finalizando el documento",
 }
+
+
+def format_duration(seconds):
+    """Keep long conversions in hours, even after the first day."""
+    hours, remainder = divmod(int(seconds), 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{hours}:{minutes:02d}:{seconds:02d}"
 
 
 class Progress:
@@ -28,17 +33,19 @@ class Progress:
     def __init__(self):
         self.started_at = monotonic()
         self.processing_started_at = None
-        self.phase = "Preparing PDF"
+        self.phase = "Preparando PDF"
         self.last_update = (self.started_at, self.phase)
         self.console = Console(file=sys.stdout, markup=False, highlight=False)
         self.pages = PageProgress(
             BarColumn(
-                bar_width=None, style="bright_black",
-                complete_style="cyan", finished_style="green",
+                bar_width=None,
+                style="bright_black",
+                complete_style="cyan",
+                finished_style="green",
             ),
-            TextColumn("{task.completed:.0f}/{task.total:.0f} pages"),
-            TaskProgressColumn(text_format="{task.percentage:>5.1f}%", style="bold"),
-            TextColumn("ETA", style="dim"),
+            TextColumn("{task.fields[counter]}"),
+            TextColumn("{task.fields[percentage]:>7}", style="bold"),
+            TextColumn("Restante", style="dim"),
             TextColumn("{task.fields[eta]}", style="cyan"),
             console=self.console,
             expand=True,
@@ -54,13 +61,11 @@ class Progress:
 
     def render(self):
         now = monotonic()
-        elapsed = timedelta(seconds=int(now - self.started_at))
-        status = Text.assemble(
-            (self.phase, "bold"), ("  ·  ", "dim"), (f"Elapsed {elapsed}", "dim")
-        )
+        elapsed = format_duration(now - self.started_at)
+        status = Text.assemble((self.phase, "bold"), (f" · {elapsed} en total", "dim"))
         idle = int(now - self.last_update[0])
         if idle >= 30:
-            status.append(f"  ·  Last update {idle}s ago", style="dim")
+            status.append(f" · {idle} s sin cambios", style="dim")
         if not self.pages.tasks[0].visible:
             return status
         return Group(status, self.pages.get_renderable())
@@ -70,8 +75,8 @@ class Progress:
             updated_at, message = self.last_update
             now = monotonic()
             self.console.print(
-                f"  {message} · {now - self.started_at:.0f}s elapsed · "
-                f"{now - updated_at:.0f}s since last update"
+                f"  {message} · {now - self.started_at:.0f} s en total · "
+                f"{now - updated_at:.0f} s sin cambios"
             )
 
     def update(self, phase):
@@ -89,7 +94,7 @@ class Progress:
         if completed < 5 or processing_time < 30:
             return "--:--:--"
         seconds = ceil(processing_time * (total - completed) / completed)
-        return str(timedelta(seconds=seconds))
+        return format_duration(seconds)
 
     def on_event(self, event):
         if event.kind == "phase_started":
@@ -100,21 +105,28 @@ class Progress:
                 self.update(phase)
         elif event.kind == "page_completed":
             completed, total = event.completed_pages, event.total_pages
-            counter = f"{completed}/{total} pages processed ({completed / total:.1%})"
+            percentage = f"{100 * completed / total:.1f} %".replace(".", ",")
+            unit = "página" if total == 1 else "páginas"
+            counter = f"{completed}/{total} {unit}"
+            summary = f"{counter} ({percentage})"
             now = monotonic()
-            self.last_update = (now, counter)
+            self.last_update = (now, summary)
             if self.live is None:
-                self.console.print(f"  {counter}")
+                self.console.print(f"  {summary}")
             else:
                 self.pages.update(
                     self.page_task,
                     completed=completed,
                     total=total,
                     visible=True,
+                    counter=counter,
+                    percentage=percentage,
                     eta=self.estimate_remaining(now, completed, total),
                 )
             if not event.success:
-                self.console.print(f"  Error on page {event.page_no}", style="yellow")
+                self.console.print(
+                    f"  Error en la página {event.page_no}", style="yellow"
+                )
 
     def __enter__(self):
         if self.live is None:
