@@ -1,0 +1,21 @@
+.venv/
+.venv-test/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+/build/
+/dist/
+.DS_Store
+.env
+.env.*
+
+# Keep local documents, generated output and conversion state out of Git.
+/input_pdfs/
+/output_markdown/
+.pdf2md-ocr/
+*.[pP][dD][fF]
+!/examples/sample.pdf

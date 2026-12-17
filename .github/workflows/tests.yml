@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install CLI without the Apple-only OCR stack
+        run: |
+          python -m pip install 'rich>=15,<16'
+          python -m pip install --no-deps .
+      - name: Test CLI and run the sample in dry-run mode
+        run: |
+          python -m unittest discover -s tests -v
+          pdf2md-ocr --version
+          pdf2md-ocr --input examples/sample.pdf --dry-run
