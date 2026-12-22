@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## 0.5.0 — En preparación
+## 0.5.0 — 22 de diciembre de 2026
 
 - [Revisión visual sin conexión](README.md#revisión-visual-y-correcciones) con `--audit` y `--visual-review`. Permite filtrar avisos por gravedad, documento y página, ampliar el original y consultar ambas lecturas junto al recorte cuando se puede localizar el dato.
 - Indicador de confianza por página y motivo de la revisión. Los informes distinguen las discrepancias, la falta de datos comparables y las páginas en blanco o decorativas.
