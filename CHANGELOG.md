@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## 0.3.0 — En preparación
+## 0.3.0 — 22 de diciembre de 2026
 
 El modo automático elige cómo leer cada página. Consulta [cómo actualizar](README.md#actualizar-a-la-versión-030) antes de regenerar archivos que hayas editado.
 
