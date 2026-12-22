@@ -89,3 +89,39 @@ class PrintedColumnsTests(unittest.TestCase):
         ambiguous = compare_page(BROKEN.replace("Costa", "Centro"), GOLD)
         self.assertTrue(any(d.kind == "table" for d in ambiguous.differences))
         self.assertLess(ambiguous.cells, 6)
+
+    def printed_labels(self, **labels):
+        lines = [[(y, x, end, labels.get(value, value)) for y, x, end, value in line]
+                 for line in _lines(self.page)]
+        return patch("pdf2md_ocr.columns._lines", return_value=lines)
+
+    def test_label_split_across_table_edge_in_both_readings(self):
+        printed = GOLD.replace("Costa", "Campo Alto")
+        shifted = printed.replace("Campo Alto | 25 | 75", "Alto | 75 | Campo 25")
+        with self.printed_labels(Costa="Campo Alto"):
+            self.assertEqual(realign(self.page, shifted), printed)
+            pdf = compare_page(shifted, "")
+            compare_columns(self.page, shifted, pdf)
+            for result in (pdf, compare_page(shifted, printed)):
+                self.assertEqual(result.cells, 6)
+                self.assertEqual([(d.kind, d.reference) for d in result.differences],
+                                 [("cell", "25"), ("cell", "75")])
+                self.assertTrue(all("fila Campo Alto" in d.context for d in result.differences))
+            changed = shifted.replace("Campo 25", "Campo 26")
+            self.assertEqual(realign(self.page, changed), changed)
+
+    def test_never_reverse_words_inside_a_cell_or_choose_between_matching_labels(self):
+        for second, label in (("Alto Campo", "Alto | 75 | Campo 25"),
+                              ("Centro", "Alto Campo | 75 25 | ")):
+            printed = GOLD.replace("Costa", "Campo Alto").replace("Centro", second)
+            shifted = printed.replace("Campo Alto | 25 | 75", label)
+            with self.subTest(label=label), self.printed_labels(Costa="Campo Alto", Centro=second):
+                self.assertFalse(verified_tables(self.page, shifted))
+                self.assertEqual(realign(self.page, shifted), shifted)
+                result = compare_page(shifted, printed)
+                self.assertLess(result.cells, 6)
+                self.assertTrue(any(d.kind == "table" for d in result.differences))
+                reversed_rows = shifted.splitlines()
+                reversed_rows[-3], reversed_rows[-2] = reversed_rows[-2], reversed_rows[-3]
+                result = compare_page("\n".join(reversed_rows), printed)
+                self.assertLess(result.cells, 6)

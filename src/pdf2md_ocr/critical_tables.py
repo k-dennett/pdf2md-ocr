@@ -167,6 +167,20 @@ def _label_columns(table: _Table) -> tuple[int, ...]:
     return (first,)
 
 
+def _matching_label(row, names):
+    """Match words against all reference rows, including a wrap at the table edge."""
+    parts = [" ".join(word for word in cell.split() if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)*", word))
+             for cell in row]
+    fragments = [part for part in parts if part]
+    candidates = {" ".join(fragments)}
+    # A split label can start in the last cell and end in the first. Keep
+    # words inside each cell intact. A second possible reading is ambiguous.
+    if parts[0] and parts[-1]:
+        candidates.add(" ".join(fragments[-1:] + fragments[:-1]))
+    matches = [name for name in candidates if name in names]
+    return matches[0] if len(matches) == 1 else None
+
+
 def _displaced_rows(left, right):
     """Identify a displaced text label only when it accounts for every row uniquely."""
     if (len(left.rows) != len(right.rows) or len(left.rows) < 2 or len(left.headers) < 3
@@ -185,16 +199,15 @@ def _displaced_rows(left, right):
         if not all(_quantity(value) is not None for k, value in enumerate(row) if k != j):
             return None
         names[name] = row
-    pairs = []
+    pairs, used = [], set()
     for row in left.rows:
         # A label can share its cell with a quantity. Never infer the row
         # from position or from the quantities we are trying to verify.
-        label = " ".join(token for cell in row for token in _key(cell).split()
-                         if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)*", token))
-        match = names.pop(label, None)
-        if match is None:
+        label = _matching_label(list(map(_key, row)), names)
+        if label is None or label in used:
             return None
-        pairs.append((row, match))
+        used.add(label)
+        pairs.append((row, names[label]))
     return (i,), (j,), pairs
 
 

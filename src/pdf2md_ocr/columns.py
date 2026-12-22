@@ -8,7 +8,7 @@ from itertools import pairwise
 
 import pypdfium2 as pdfium
 
-from .critical_tables import _parse
+from .critical_tables import _matching_label, _parse
 from .critical_types import Difference
 
 
@@ -78,11 +78,11 @@ def _rows(table, lines):
     if any(not _correspond(col[0], cell) for col in columns for cell in col[1:]):
         return
     rows = [[c[3] for c in line] for line in grid[1:]]
-    if len({r[0].casefold() for r in rows}) != len(rows):
+    names = {r[0] for r in rows}
+    if len({name.casefold() for name in names}) != len(rows):
         return
     for row, observed in zip(rows, table.rows):
-        label = " ".join(word for cell in observed for word in cell.split()
-                         if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)*", word))
+        label = _matching_label(observed, names)
         if not re.fullmatch(r"[^\W\d_]+(?: [^\W\d_]+)*", row[0]) or label != row[0]:
             return
         if not all(re.fullmatch(r"[+-]?\d+(?:[.,]\d+)*", value) for value in row[1:]):
