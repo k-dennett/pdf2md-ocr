@@ -78,6 +78,7 @@ pdf2md-ocr --list-models
 Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv/bin/activate`.
 
 <a name="actualizar-desde-la-versión-010"></a>
+<a name="actualizar-a-la-versión-030"></a>
 
 ### Actualizar a la versión 0.4.0
 
