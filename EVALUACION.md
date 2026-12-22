@@ -2,6 +2,8 @@
 
 Esta prueba responde a tres preguntas. ¿Se conserva lo que está escrito en el PDF? ¿Cada cantidad queda bajo la columna correcta? ¿Los avisos permiten encontrar los errores que quedan?
 
+**Validación humana pendiente.** El [protocolo de revisión independiente](VALIDACION.md) incluye el cotejo de las 60 páginas y una prueba cronometrada con y sin visor. Los paquetes usan solo documentos ficticios. Aún no hay una medida de ahorro de tiempo para personas.
+
 [Resultados](#resultados-de-la-versión-100) · [Primera reserva](#qué-ocurrió-en-la-primera-reserva) · [Colección de 19 PDF](#prueba-de-funcionamiento-con-los-19-pdf-locales) · [Cómo se mide](#cómo-se-mide) · [Volver a convertir](#repetir-las-conversiones)
 
 ## Repetir los controles en Mac o Linux
@@ -150,6 +152,8 @@ Abre `revision-tablas/reports/critical/REVISIONES.md`. Con las cuatro correccion
 Las decisiones se comprobaron en macOS y en un contenedor Linux arm64. Los sistemas mostraron diferencias al dibujar las páginas. Por eso las cuatro decisiones de Mac quedaron pendientes al aplicarlas en Linux, incluso usando la misma versión del lector. Se cotejaron de nuevo en el visor generado por Linux y se exportaron las decisiones de ese entorno. Las copias corregidas resultaron idénticas en los dos sistemas. Si la imagen de la página cambia en tu equipo o si aportas otra referencia, vuelve a revisar los avisos que lo requieran.
 
 ### Tiempo de revisión
+
+Para [comparar los dos métodos](VALIDACION.md#2-comparar-el-tiempo-y-los-errores) usa el mismo cronómetro externo en ambos. Así se incluye el tiempo dedicado a consultar el PDF y registrar las respuestas fuera del visor.
 
 En el ejemplo con errores conocidos se midieron **17,6 segundos** para cotejar el recorte del artículo, cambiar 16 por 15 y guardar una decisión desde el navegador. Al aplicarla por terminal se obtuvo el mismo Markdown que al descargar la copia. En el visor generado en Linux se midieron **60 segundos** para comprobar dos filas y corregir cuatro celdas. Fueron pruebas operativas realizadas por el asistente con casos conocidos. No hay todavía una medición independiente con revisores humanos.
 
