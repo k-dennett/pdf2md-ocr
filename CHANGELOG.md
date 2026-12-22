@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.7.0 — En preparación
+
+- [Servidor MCP local opcional](MCP.md) para consultar una carpeta de PDF desde un asistente. El modo de solo lectura permite usar una colección ya revisada.
+- Búsqueda de citas, lectura por página, consulta de celdas y lista de pendientes por prioridad. Cada fragmento incluye su procedencia, confianza y avisos.
+- Conversión temporal a Markdown de documentos completos o páginas seleccionadas. Las consultas dan preferencia a las páginas revisadas y conservan sus correcciones.
+
 ## 0.6.0 — 22 de diciembre de 2026
 
 - [Trazabilidad y exportación JSON](EXPORT.md) con `--audit` y `--export-json`. Cada párrafo, tabla, celda y figura conserva su documento y página. Las ubicaciones ambiguas se señalan para revisión.

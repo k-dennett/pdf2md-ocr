@@ -1,6 +1,6 @@
 # pdf2md-ocr
 
-[Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [Critical data](#check-critical-data) · [Visual review](#visual-review-and-corrections) · [Trace sources](#trace-quotes-tables-and-figures) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
+[Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [Critical data](#check-critical-data) · [Visual review](#visual-review-and-corrections) · [Trace sources](#trace-quotes-tables-and-figures) · [MCP assistants](#use-an-assistant) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
 
 Convert digital, scanned or mixed PDFs to Markdown on an **Apple Silicon Mac**. The program chooses how to read each page and produces two versions of the document, one with text and one with embedded images. If a conversion stops, repeat the command to resume from the last saved block. Your documents stay on your Mac. Terminal messages and reports are in Spanish.
 
@@ -80,8 +80,9 @@ In a new terminal, return to the project folder and run `source .venv/bin/activa
 <a name="upgrade-to-040"></a>
 
 <a name="upgrade-to-050"></a>
+<a name="upgrade-to-060"></a>
 
-### Upgrade to 0.6.0
+### Upgrade to 0.7.0
 
 From the updated project folder, activate your environment and reinstall the package. If you used uv, replace the second line with `uv pip install .`.
 
@@ -91,7 +92,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Check for `pdf2md-ocr 0.6.0`. Use [`--audit` with `--visual-review`](#visual-review-and-corrections) to review and correct existing conversions. Add `--dry-run --verbose` to your usual command before converting again. Automatic mode and retries may reprocess outputs from earlier versions. If you edited the Markdown, choose a different folder with `--output` to compare the results.
+Check for `pdf2md-ocr 0.7.0`. Use [`--audit` with `--visual-review`](#visual-review-and-corrections) to review and correct existing conversions. Add `--dry-run --verbose` to your usual command before converting again. Automatic mode and retries may reprocess outputs from earlier versions. If you edited the Markdown, choose a different folder with `--output` to compare the results.
 
 ## First conversion
 
@@ -293,6 +294,14 @@ Open **`review/reports/critical/REVISIONES.md`** to see outstanding reviews by d
 In the same folder, **`collection.json`** links paragraphs, tables, cells and figures to their source document and physical page. Locations include a bounding box when supported by the evidence. Ambiguous matches retain the page link. Keep this file private as it contains document text.
 
 [Lookup examples and format guide in Spanish](EXPORT.md) · [JSON Schema](src/pdf2md_ocr/collection.schema.json)
+
+### Use an assistant
+
+The optional local MCP server lets an assistant find quotes with page references, look up table cells and list pending reviews. Install it in your active environment with `python -m pip install '.[mcp]'` or `uv pip install '.[mcp]'`. The regular CLI works independently.
+
+Configure your assistant to start `pdf2md-ocr-mcp` over `stdio` with `--root` pointing to the authorized PDF folder, `--collection` pointing to your exported `collection.json` and `--read-only`. Omit `--read-only` to enable temporary conversions during the session. Your assistant receives the content it requests. Only connect it to documents you are allowed to share with it.
+
+[Example configuration and sample queries in Spanish](MCP.md)
 
 ### Recover text with a second model
 

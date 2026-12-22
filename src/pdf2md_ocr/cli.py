@@ -623,3 +623,7 @@ def run():
     if pending or failed:
         print(f"Completados: {completed} · Con advertencias: {with_warnings} · Con errores: {failed}")
     return int(bool(failed))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

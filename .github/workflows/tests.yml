@@ -24,12 +24,14 @@ jobs:
         run: |
           python -m pip install 'rich>=15,<16' 'pypdfium2>=5,<6' 'Pillow>=10' 'opencv-python-headless>=4.8' 'numpy>=1.26' jsonschema
           python -m pip install --no-deps .
-      - name: Test CLI and run the sample in dry-run mode
+          pdf2md-ocr --version
+          pdf2md-ocr --input examples/sample.pdf --dry-run
+      - name: Install the optional MCP SDK for the stdio tests
+        run: python -m pip install 'mcp>=1.26,<2'
+      - name: Run unit tests and critical data checks
         run: |
           python -m unittest discover -s tests -v
           python benchmarks/critical.py
-          pdf2md-ocr --version
-          pdf2md-ocr --input examples/sample.pdf --dry-run
 
   macos:
     runs-on: macos-26
@@ -47,8 +49,7 @@ jobs:
       - name: Build and install the wheel with all dependencies
         run: |
           python -m pip wheel --no-deps --wheel-dir dist .
-          python -m pip install dist/*.whl
-          python -m pip install jsonschema
+          for wheel in dist/*.whl; do python -m pip install "${wheel}[mcp]"; done
           python -m pip check
       - name: Verify the installed CLI
         run: |

@@ -15,6 +15,7 @@ python3.12 -m venv .venv-test
 source .venv-test/bin/activate
 python -m pip install 'rich>=15,<16' 'pypdfium2>=5,<6' 'Pillow>=10' 'opencv-python-headless>=4.8' 'numpy>=1.26' jsonschema
 python -m pip install --no-deps -e .
+python -m pip install 'mcp>=1.26,<2'
 python -m unittest discover -s tests -v
 pdf2md-ocr --input examples/sample.pdf --dry-run
 deactivate
@@ -60,11 +61,30 @@ Se reutilizaron los Markdown de 0.3.0 y las referencias de 0.4.0. Se validaron l
 - **Solo texto, sin decisiones.** Se localizaron 10.972 de 13.668 párrafos y las mismas celdas. Las 262 marcas de imagen conservaron la página. La diferencia de un párrafo se debe a una corrección que reunió un enlace partido.
 - **Revisión.** La versión con imágenes contó tres correcciones y una confirmación en cuatro páginas. Quedaron 243 páginas pendientes, ninguna con prioridad crítica. Se recuperaron desde el JSON una cita, una celda y una figura y se contrastaron los recortes con el original.
 
+## Probar el servidor MCP
+
+Ejecuta `python -m unittest discover -s tests -p 'test_mcp.py' -v` en el entorno de pruebas. Los casos comprueban las referencias, los avisos, la paginación y el rechazo de rutas externas, enlaces simbólicos y archivos sustituidos. Para probar la conexión sin entregar documentos a un asistente, sigue el [ejemplo con la ficha de ciencias](MCP.md#2-probarlo-con-la-ficha-de-ciencias).
+
+Con la instalación completa y el complemento MCP, puedes repetir la prueba con tu [colección exportada](EXPORT.md). Sustituye la ruta del JSON por la tuya.
+
+```sh
+python benchmarks/mcp_review.py --root input_pdfs \
+  --collection output_markdown/prueba-0.6.0/reports/critical/collection.json --convert
+```
+
+El cliente consulta las páginas por MCP y compara el contenido, las referencias, las ubicaciones y las páginas pendientes con la exportación. Busca una cita y consulta una celda en cada PDF que tenga esos datos. Con `--convert` también convierte la primera página exportada de cada documento, recupera su Markdown y comprueba que la consulta predeterminada siga mostrando la fuente revisada. Omite esa opción para probar el modo de solo lectura.
+
+### Resultados de la prueba de 0.7.0
+
+- En los 19 PDF de la colección revisada de 0.6.0 coincidieron las 720 páginas, incluidas 54 sin fragmentos. Se recuperaron 13.667 párrafos, 2.091 celdas y 275 figuras.
+- Se recuperaron las 243 páginas pendientes, 96 con prioridad importante y 147 con prioridad leve. La búsqueda localizó una cita en cada PDF. Se consultó una celda en cada uno de los seis documentos con tablas editables.
+- Las 19 conversiones temporales de la primera página funcionaron. Esta prueba evalúa el acceso a los resultados y la conversión desde el asistente. La exactitud de la transcripción requiere contrastarla con el PDF.
+
 ## Verificar la conversión en un Mac
 
 Sigue la [guía de instalación](README.md#instalación) o la [versión en inglés](README.en.md#install). Para probar cambios del código sin reinstalar, usa `python -m pip install -e .` o `uv pip install -e .` en el entorno completo.
 
-Con el entorno completo, ejecuta `HF_HUB_OFFLINE=1 python -m unittest discover -s tests -v`. Comprueba que no haya errores ni pruebas omitidas. El flujo de macOS en GitHub Actions también verifica el paquete instalado y la versión de la interfaz de terminal. Para probar el OCR real se necesita Metal y el modelo descargado.
+Con el entorno completo y el [complemento MCP](MCP.md), ejecuta `HF_HUB_OFFLINE=1 python -m unittest discover -s tests -v`. Comprueba que no haya errores ni pruebas omitidas. El flujo de macOS en GitHub Actions también verifica el paquete instalado y la versión de la interfaz de terminal. Para probar el OCR real se necesita Metal y el modelo descargado.
 
 ```sh
 pdf2md-ocr --doctor

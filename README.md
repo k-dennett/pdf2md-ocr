@@ -2,7 +2,7 @@
 
 Convierte PDF digitales, escaneados o mixtos a Markdown en un **Mac con Apple Silicon**. El programa elige cómo leer cada página y genera dos versiones del documento, una de texto y otra con imágenes. Si interrumpes una conversión, repite el comando para continuar desde el último bloque guardado. Los documentos se procesan en tu Mac.
 
-[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Revisión visual](#revisión-visual-y-correcciones) · [Trazabilidad y JSON](EXPORT.md) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
+[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Revisión visual](#revisión-visual-y-correcciones) · [Trazabilidad y JSON](EXPORT.md) · [Asistentes MCP](MCP.md) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
 
 ## Qué aporta frente a Docling
 
@@ -81,8 +81,9 @@ Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv
 <a name="actualizar-a-la-versión-030"></a>
 <a name="actualizar-a-la-versión-040"></a>
 <a name="actualizar-a-la-versión-050"></a>
+<a name="actualizar-a-la-versión-060"></a>
 
-### Actualizar a la versión 0.6.0
+### Actualizar a la versión 0.7.0
 
 En la carpeta con el código actualizado, activa el entorno y reinstala el programa. Si instalaste con uv, usa `uv pip install .` en lugar de la segunda línea.
 
@@ -92,7 +93,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Comprueba que aparezca `pdf2md-ocr 0.6.0`. Usa [`--audit` con `--visual-review`](#revisión-visual-y-correcciones) para comprobar y corregir las conversiones existentes. Antes de volver a convertir, añade `--dry-run --verbose` a tu comando habitual. El modo automático y la segunda lectura pueden volver a procesar archivos de versiones anteriores. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
+Comprueba que aparezca `pdf2md-ocr 0.7.0`. Usa [`--audit` con `--visual-review`](#revisión-visual-y-correcciones) para comprobar y corregir las conversiones existentes. Antes de volver a convertir, añade `--dry-run --verbose` a tu comando habitual. El modo automático y la segunda lectura pueden volver a procesar archivos de versiones anteriores. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
 
 ## Primera conversión
 
@@ -294,6 +295,14 @@ Abre **`revision/reports/critical/REVISIONES.md`** para ver los pendientes por p
 En la misma carpeta, **`collection.json`** vincula cada párrafo, tabla, celda y figura con su documento y página. Cuando se puede localizar el contenido, incluye su zona en el original. Los casos ambiguos conservan el enlace a la página. El JSON puede contener información privada.
 
 [Buscar una cita, recortar una celda y consultar el formato JSON](EXPORT.md)
+
+### Consultar PDF desde un asistente
+
+Con el [servidor MCP local](MCP.md) puedes buscar una cita con su página, consultar una celda y ver los avisos pendientes. Instala el complemento en el entorno activo con `python -m pip install '.[mcp]'` o `uv pip install '.[mcp]'`. La conversión por terminal funciona sin él.
+
+Para empezar, configura el asistente para que inicie `pdf2md-ocr-mcp` por `stdio` con `--root` apuntando a la carpeta autorizada, `--collection` al archivo `collection.json` y `--read-only`. Quita `--read-only` si quieres que pueda convertir páginas durante la sesión. El asistente recibe el contenido que consulta. Comprueba que pueda acceder a esos documentos antes de conectarlo.
+
+[Probar con la ficha de ciencias y configurar el asistente](MCP.md)
 
 ### Recuperar texto con un segundo modelo
 

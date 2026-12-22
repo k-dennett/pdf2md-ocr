@@ -2,7 +2,7 @@
 
 El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérdidas de contenido y facilitar la comprobación de los datos contra el original. Las primeras pruebas se centran en documentos en español, incluidos formularios, circulares y tablas.
 
-**Versión actual · 0.6.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
+**Versión publicada · 0.6.0. En preparación · 0.7.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
 
 ## 0.2.0 · Revisión y recuperación de contenido
 
@@ -71,10 +71,14 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 ## 0.7.0 · Integración con asistentes
 
-- [ ] Ofrecer un servidor MCP local y opcional para convertir y consultar documentos de una carpeta autorizada.
-- [ ] Entregar fragmentos con sus referencias y avisos pendientes para su uso en bases de conocimiento.
+- [x] Ofrecer un servidor MCP local y opcional para convertir y consultar documentos de una carpeta autorizada.
+- [x] Entregar fragmentos con sus referencias y avisos pendientes para su uso en bases de conocimiento.
 
 **Cómo comprobarlo.** Recuperar una cita con su página y comprobar que las solicitudes fuera de la carpeta autorizada se rechacen. Mantener la conversión por terminal independiente del servidor.
+
+[Conectar un asistente](MCP.md) · [Prueba con los 19 PDF](CONTRIBUTING.md#probar-el-servidor-mcp)
+
+**Límites actuales.** La búsqueda es literal y cubre las páginas exportadas o convertidas en la sesión. Las conversiones del asistente son temporales. Para conservarlas, usa la terminal.
 
 ## 1.0.0 · Estabilidad y evaluación reproducible
 
