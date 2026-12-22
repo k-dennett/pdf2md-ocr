@@ -20,9 +20,9 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-    "docling[ocrmac,vlm]==2.150.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
-    "docling-core==2.106.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
-    "mlx-vlm==0.7.12; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "docling[ocrmac,vlm]==2.159.1; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "docling-core==2.110.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "mlx-vlm==0.8.5; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "huggingface-hub>=1,<3; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "pypdfium2>=5.15.2,<6",
     "Pillow>=10",
