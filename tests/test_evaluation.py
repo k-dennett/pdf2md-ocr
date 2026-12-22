@@ -61,8 +61,8 @@ class ScoreTests(unittest.TestCase):
         self.assertGreater(score["body_errors"], 0)
 
     def test_entire_control_set_and_known_problems(self):
-        self.assertEqual(verify(), {"hits": 12, "missing": 0, "extras": 0, "controls": 50,
-                                    "false_alarms": 0, "fields": 150, "cells": 60})
+        self.assertEqual(verify(), {"hits": 12, "missing": 0, "extras": 0, "controls": 60,
+                                    "false_alarms": 0, "fields": 180, "cells": 72})
 
     def test_score_existing_output_and_reject_incompatible_or_reused_results(self):
         base = Path(self.enterContext(TemporaryDirectory()))

@@ -468,5 +468,99 @@
         }
       }
     ]
+  },
+  {
+    "name": "canotaje",
+    "split": "confirmacion",
+    "pdf": "139c1a2d537c75ff613c963367ae953348125c5782e482240ffa7a1943418f49",
+    "reference": "f701defedfe1a21b2c7e7840b9fedb3d914013fa4efd7a9d90b88756d9a33ead",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0682-K",
+          "date": "27/08/2026",
+          "article": "42",
+          "deadline": "19 días corridos"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0682-K",
+          "date": "27/08/2026",
+          "amount": "$980.650",
+          "resolution": "1503"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Félix Ñanco",
+          "folio": "0682-K",
+          "date": "27/08/2026",
+          "percent": "63 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$980.650",
+          "percent": "63 %",
+          "name": "Félix Ñanco"
+        }
+      }
+    ]
+  },
+  {
+    "name": "oficios",
+    "split": "confirmacion",
+    "pdf": "dbc87fe37a663f892bda985b1dc385e5dbc9cb4c845151cfc18b1d42fbf28308",
+    "reference": "f34075c7f571ec7e2f9ab667cab97eb279046b17008eeb66dff403804f3c416f",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0956-C",
+          "date": "09/11/2024",
+          "article": "8",
+          "deadline": "7 días hábiles"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0956-C",
+          "date": "09/11/2024",
+          "amount": "$2.040.930",
+          "resolution": "806"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Ágata Muñoz",
+          "folio": "0956-C",
+          "date": "09/11/2024",
+          "percent": "91 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$2.040.930",
+          "percent": "91 %",
+          "name": "Ágata Muñoz"
+        }
+      }
+    ]
   }
 ]

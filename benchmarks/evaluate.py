@@ -27,7 +27,7 @@ else:
 
 ROOT = Path(__file__).resolve().parent / "es"
 KINDS = ["digital", "scan", "form", "table", "notes"]
-SPLITS = {"desarrollo": 8, "final": 2}
+SPLITS = {"desarrollo": 8, "final": 2, "confirmacion": 2}
 METRICS_VERSION = 1
 
 
