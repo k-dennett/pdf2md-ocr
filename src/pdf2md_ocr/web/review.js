@@ -24,7 +24,9 @@ for (const [i, doc] of data.docs.entries()) {
 }
 docSelect.add(new Option("Todos los documentos (" + data.docs.length + ")", ""), 0);
 docSelect.value = "";
-for (const n of [3, 2, 1, 0]) $("severity").add(new Option(data.severity[n], n));
+for (const n of [3, 2, 1]) $("severity").add(new Option(data.severity[n], n));
+const noIssues = new Option(data.severity[0], 0);
+$("severity").add(noIssues);
 withText("total", pages.length + " en " + data.docs.length + " PDF");
 
 function banner(message) {
@@ -127,11 +129,13 @@ function status(p) {
   return pending.length ? "none" : "done";
 }
 function rank(p) {
-  const pending = p.items.filter(x => !decision(x));
-  const top = pending[0] || p.items[0];
-  return Math.max(top.severity, p.changed ? 2 : 0);
+  // Notices are sorted by descending severity. A stale decision requires
+  // review even when all the current notices have already been resolved.
+  const pending = p.items.find(x => !decision(x));
+  return Math.max(pending?.severity ?? 0, p.changed ? 2 : 0);
 }
 function first(p) {
+  if (filter === "pending") return p.items.find(x => !decision(x)) || p.items[0];
   const level = $("severity").value;
   const matches = p.items.filter(x => level === "" || x.severity === Number(level));
   return matches.find(x => !decision(x)) || matches[0] || p.items[0];
@@ -148,13 +152,20 @@ function countSaved() {
   return count;
 }
 function refresh(prefer, keepItem = false) {
-  const doc = docSelect.value, level = $("severity").value, number = $("page-number").value.trim();
+  const severity = $("severity"), pending = filter === "pending";
+  severity.options[0].text = pending ? "Prioridad" : "Toda gravedad";
+  severity.setAttribute("aria-label", pending ? "Prioridad pendiente" : "Gravedad");
+  severity.title = pending ? "Aviso pendiente de mayor gravedad en cada página" : "Gravedad de cualquier aviso";
+  noIssues.hidden = pending;
+  if (pending && severity.value === "0") severity.value = "";
+  const doc = docSelect.value, level = severity.value, number = $("page-number").value.trim();
   results = pages.filter(p => {
     if (doc !== "" && p.doc !== Number(doc)) return false;
     if (number && String(p.number) !== number) return false;
     if (filter !== "all" && status(p) !== filter) return false;
-    return level === "" || p.items.some(x => x.severity === Number(level) &&
-      (filter !== "pending" || !decision(x)));
+    if (level === "") return true;
+    // Count pending pages once, using the same priority as the JSON and MCP.
+    return pending ? rank(p) === Number(level) : p.items.some(x => x.severity === Number(level));
   });
   if (filter === "pending") {
     results.sort((a,b) => rank(b) - rank(a) ||
