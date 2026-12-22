@@ -4,6 +4,7 @@ include examples/locate.py EXPORT.md src/pdf2md_ocr/collection.schema.json
 include MCP.md benchmarks/compare.py benchmarks/critical.py benchmarks/mcp_review.py
 include src/pdf2md_ocr/web/*.html src/pdf2md_ocr/web/*.css src/pdf2md_ocr/web/*.js
 include COMPATIBILIDAD.md COMPARACION.md EVALUACION.md examples/critical-review.png
+include SECURITY.md VALIDACION.md benchmarks/human.py examples/critical-review.gif
 include benchmarks/evaluate.py benchmarks/metrics.py benchmarks/known.py benchmarks/replay.py benchmarks/small.py benchmarks/docling_reference.py
 include benchmarks/es/cases.json benchmarks/es/versiones-macos.txt benchmarks/es/errores/biblioteca.md
 recursive-include benchmarks/es/desarrollo *.pdf *.md

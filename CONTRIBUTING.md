@@ -1,10 +1,20 @@
 # Cómo contribuir
 
-Puedes enviar informes de errores y propuestas de cambios en español o inglés.
+La serie 1.0.x está [en mantenimiento](ROADMAP.md). Puedes enviar informes y propuestas en español o inglés.
 
 ## Informar de un problema
 
+Usa el [formulario de errores](https://github.com/k-dennett/pdf2md-ocr/issues/new?template=bug.yml). Si el fallo afecta a la seguridad o expone documentos, sigue el [procedimiento privado](SECURITY.md).
+
 Incluye la versión de `pdf2md-ocr --version`, el sistema operativo, Python, el comando utilizado y el resultado esperado. Para problemas de conversión en Mac, revisa la salida de `--doctor` y `--verbose` antes de compartirla. Quita nombres y rutas privadas. Si necesitas incluir un documento, usa datos ficticios.
+
+## Proponer y revisar cambios
+
+En una [propuesta de mejora](https://github.com/k-dennett/pdf2md-ocr/issues/new?template=feature.yml) describe una tarea real, con qué frecuencia se presenta y cómo comprobarías el resultado. Para participar en el cotejo de las referencias o medir el tiempo de revisión, consulta la [guía para coordinar la validación humana](VALIDACION.md).
+
+Para corregir un error incluye un ejemplo mínimo que falle antes del cambio. Comprueba las pruebas en Mac y Linux. Si afecta al OCR, repite la conversión relevante en un Mac con los modelos instalados. Si afecta a las correcciones o la exportación, prueba también decisiones y colecciones anteriores.
+
+Dependabot comprueba semanalmente las dependencias de Python y GitHub Actions. Antes de aceptar una actualización, revisa su compatibilidad con Python 3.12 y las pruebas de instalación. Para cambios en las acciones, comprueba también los permisos que requieren. La integración es manual.
 
 ## Ejecutar las pruebas
 

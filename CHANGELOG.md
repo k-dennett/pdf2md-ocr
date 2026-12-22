@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Mantenimiento posterior a 1.0.0
+
+- [Preparación de la validación humana](VALIDACION.md) con un cotejo independiente y cuatro turnos para comparar la revisión manual y la asistida. Los resultados humanos siguen pendientes.
+- [Demostración de una corrección](README.md#probar-la-revisión-en-cinco-páginas), [canal privado de seguridad](SECURITY.md), formularios de GitHub y revisión de dependencias con Dependabot.
+- [Criterios de mantenimiento de 1.0.x](ROADMAP.md) e indicaciones para distinguir la instalación desde GitHub del proyecto homónimo de PyPI.
+
 ## 1.0.0 — 22 de diciembre de 2026
 
 - [Evaluación reproducible en español](EVALUACION.md) con 60 páginas ficticias, transcripciones, errores conocidos y comparación por versión. Los [resultados frente a Docling y maehr/pdf2md](COMPARACION.md) se pueden comprobar sin descargar modelos.

@@ -17,7 +17,7 @@ La prueba local usó un Mac M4 de 16 GB y un contenedor Linux arm64 con Python 3
 
 ## Instalación para revisar
 
-Desde la raíz de la copia del proyecto, con Python 3.12 disponible, ejecuta lo siguiente.
+Descarga el [repositorio de GitHub](https://github.com/k-dennett/pdf2md-ocr/archive/refs/heads/main.zip) y descomprímelo. El [paquete homónimo de PyPI](https://pypi.org/project/pdf2md-ocr/) pertenece a otro proyecto. Desde la carpeta que contiene `pyproject.toml`, con Python 3.12 disponible, ejecuta lo siguiente.
 
 ```sh
 python3.12 -m venv .venv

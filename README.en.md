@@ -6,6 +6,8 @@
 
 Conversion runs locally on an **Apple Silicon Mac**. You can also review existing Markdown on **Linux**, including whole pages from [maehr/pdf2md](https://github.com/maehr/pdf2md). See the [comparison](COMPARACION.md), [Spanish evaluation](EVALUACION.md) and [compatibility guide](COMPATIBILIDAD.md).
 
+**[Stable 1.0.0](https://github.com/k-dennett/pdf2md-ocr/releases/tag/v1.0.0) · In maintenance.** The 1.0.x series receives bug fixes, security patches and compatibility updates. [Report a bug](https://github.com/k-dennett/pdf2md-ocr/issues/new?template=bug.yml) · [Security](SECURITY.md) · [Pending independent review](VALIDACION.md)
+
 ## Try the review with known errors
 
 After installation, run this from the project folder. The sample uses fictional data and requires no model downloads.
@@ -19,7 +21,9 @@ pdf2md-ocr --input benchmarks/es/desarrollo/pdf/biblioteca.pdf \
 
 Open **`review-example/reports/critical/index.html`**. The report lists 12 discrepancies on four pages. Check article 15 on the first page and the swapped quantities 25 and 75 on page four.
 
-![A Spanish article number checked against the original PDF](examples/critical-review.png)
+![The reviewer checks article 15 in the PDF, replaces 16 in the Markdown and saves the correction](examples/critical-review.gif)
+
+[View a still image](examples/critical-review.png) · [Save and reuse corrections](#visual-review-and-corrections)
 
 **Already have Markdown?** Compare this [actual output of maehr/pdf2md `fast`](benchmarks/es/resultados/final/maehr/faros.md) with [page 4 of the PDF](benchmarks/es/final/pdf/faros.pdf#page=4). No second transcript or OCR pass is needed for this table.
 
@@ -71,6 +75,8 @@ To convert PDFs, use a Mac with an **M1 or newer Apple chip**, [macOS 14 or late
 We measured only the 16 GB M4. Separately, [okraPDF tested Granite Docling using Docling on an 8 GB M1](https://okrapdf.com/blog/parse-pdf-offline-docling-chandra-ollama/). Memory needs vary with the documents and other applications.
 
 ## Install
+
+**Install from this repository.** The [`pdf2md-ocr` package on PyPI](https://pypi.org/project/pdf2md-ocr/) belongs to a different project. The dot in `python -m pip install .` selects the copy you downloaded.
 
 Use native **Python 3.12** for Apple Silicon from [Python.org](https://www.python.org/downloads/macos/) or run `brew install python@3.12`. Allow about 10 GB of disk space for the software and default model, plus your documents.
 

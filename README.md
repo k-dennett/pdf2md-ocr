@@ -4,6 +4,8 @@
 
 La conversión se ejecuta en un **Mac con Apple Silicon**. La revisión también funciona en **Linux** con Markdown existente, incluido el de [maehr/pdf2md](https://github.com/maehr/pdf2md). Ambos flujos se ejecutan localmente.
 
+**[1.0.0 estable](https://github.com/k-dennett/pdf2md-ocr/releases/tag/v1.0.0) · En mantenimiento.** La serie 1.0.x recibe correcciones de errores, seguridad y compatibilidad. [Informar de un error](https://github.com/k-dennett/pdf2md-ocr/issues/new?template=bug.yml) · [Seguridad](SECURITY.md) · [Validación humana pendiente](VALIDACION.md)
+
 [Probar un ejemplo con errores](#probar-la-revisión-en-cinco-páginas) · [Comparar herramientas](COMPARACION.md) · [Evaluación en español](EVALUACION.md) · [Compatibilidad y actualización a 1.0.0](COMPATIBILIDAD.md)
 
 [Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Revisión visual](#revisión-visual-y-correcciones) · [Trazabilidad y JSON](EXPORT.md) · [Asistentes MCP](MCP.md) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
@@ -23,7 +25,9 @@ pdf2md-ocr --input benchmarks/es/desarrollo/pdf/biblioteca.pdf \
 
 Abre **`revision-ejemplo/reports/critical/index.html`**. Hay 12 discrepancias en cuatro páginas. En la primera, el PDF indica el artículo **15** y el Markdown dice **16**. En la cuarta, las cantidades **25** y **75** quedaron intercambiadas. Comprueba las lecturas, pulsa **Corregir** y descarga la copia. Los originales permanecen intactos.
 
-![Revisión de un artículo junto al recorte del PDF y las dos lecturas](examples/critical-review.png)
+![En el visor se comprueba el artículo 15 del PDF, se corrige el 16 del Markdown y se guarda la decisión](examples/critical-review.gif)
+
+[Ver una imagen fija](examples/critical-review.png) · [Cómo conservar y volver a aplicar las correcciones](#revisión-visual-y-correcciones)
 
 **Si ya tienes Markdown**, puedes comprobarlo sin convertir de nuevo. En esta [salida de maehr/pdf2md `fast`](benchmarks/es/resultados/final/maehr/faros.md), el rótulo «Borde norte» acabó repartido entre dos celdas. El siguiente comando compara la tabla con la [página 4 del PDF](benchmarks/es/final/pdf/faros.pdf#page=4), sin otra transcripción.
 
@@ -73,6 +77,8 @@ Para convertir necesitas un Mac con chip **M1 o posterior**, [macOS 14 o posteri
 Solo medimos el M4 de 16 GB. Como referencia, [okraPDF probó Granite Docling con Docling en un M1 de 8 GB](https://okrapdf.com/blog/parse-pdf-offline-docling-chandra-ollama/). El consumo depende del documento y de las demás aplicaciones abiertas.
 
 ## Instalación
+
+**Instala desde este repositorio.** El [paquete `pdf2md-ocr` de PyPI](https://pypi.org/project/pdf2md-ocr/) pertenece a otro proyecto. El punto en `python -m pip install .` indica que se instala la copia descargada.
 
 Usa **Python 3.12** para Apple Silicon. Puedes instalarlo desde [Python.org](https://www.python.org/downloads/macos/) o con `brew install python@3.12`. Reserva unos 10 GB de disco para instalar el programa y el modelo predeterminado, además del espacio para tus archivos.
 
