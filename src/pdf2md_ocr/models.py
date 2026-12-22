@@ -62,7 +62,7 @@ def list_models() -> None:
         print(f"{spec.cli_name:<18} {spec.size:<10} {name}")
 
 
-def vlm_options(model: str):
+def vlm_options(model: str, *, stop_loops=False):
     """Use the same MLX snapshot for conversion, download and offline checks."""
     from docling.datamodel.pipeline_options import VlmConvertOptions
     from docling.datamodel.vlm_engine_options import MlxVlmEngineOptions, VlmEngineType
@@ -77,6 +77,12 @@ def vlm_options(model: str):
             f"Docling usa un repositorio distinto para {spec.name}. Reinstala pdf2md-ocr."
         )
     engine.revision = spec.revision
+    if stop_loops and model in {"granite_docling", "smoldocling"}:
+        from pdf2md_ocr.stopping import RepeatedTextStopper
+
+        options.model_spec.extra_generation_config.setdefault("custom_stopping_criteria", []).append(
+            RepeatedTextStopper
+        )
     return options
 
 

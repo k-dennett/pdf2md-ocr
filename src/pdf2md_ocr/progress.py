@@ -85,6 +85,10 @@ class Progress:
         if self.live is None:
             self.console.print(f"  {phase}")
 
+    def hide_pages(self):
+        """The primary page count and ETA no longer apply during selective OCR."""
+        self.pages.update(self.page_task, visible=False)
+
     def estimate_remaining(self, now, completed, total):
         if completed >= total:
             return "0:00:00"

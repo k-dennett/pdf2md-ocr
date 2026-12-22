@@ -11,8 +11,6 @@ import tempfile
 import unicodedata
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
-
 from pdf2md_ocr.models import MODELS, parse_model
 
 
@@ -79,6 +77,8 @@ REFERENCES = {"sample": SAMPLE, "letter": LETTER, "receipt": RECEIPT}
 
 
 def prepare_inputs(folder):
+    from PIL import Image, ImageDraw, ImageFont
+
     shutil.copyfile(ROOT / "examples/sample.pdf", folder / "sample.pdf")
     for name, size, color in (("letter", 34, 25), ("receipt", 29, 120)):
         image = Image.new("L", (1240, 1754), 255)
@@ -108,12 +108,13 @@ def word_errors(expected, actual):
     return previous[-1]
 
 
-def measure(model, folder, output):
+def measure(model, folder, output, *, include_margins=False):
     process = subprocess.run(
         [
             "/usr/bin/time", "-l", str(Path(sys.executable).with_name("pdf2md-ocr")),
             "--model", model, "--mode", "ocr", "--force",
             "--input", str(folder), "--output", str(output),
+            *(["--include-margins"] if include_margins else []),
         ],
         env={**os.environ, "HF_HUB_OFFLINE": "1", "LC_ALL": "C"},
         stderr=subprocess.PIPE, text=True,
@@ -139,12 +140,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=3, help="Número de rondas. Por defecto se hacen tres.")
     parser.add_argument("--model", action="append", type=parse_model, help="Elige un modelo. Puedes repetir esta opción.")
+    parser.add_argument(
+        "--include-margins", action="store_true",
+        help="Incluye los encabezados y pies reconocidos para comparar con la página completa.",
+    )
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("Indica al menos una ronda.")
     models = list(dict.fromkeys(args.model or MODELS))
     results = {key: [] for key in models}
     words = sum(len(tokens(text)) for text in REFERENCES.values())
+    if args.include_margins:
+        print("Se incluyen encabezados y pies de página reconocidos.", flush=True)
+    else:
+        print("La referencia incluye los márgenes. Si se omiten, cuentan como diferencias.", flush=True)
     with tempfile.TemporaryDirectory() as temp:
         inputs = Path(temp) / "input"
         inputs.mkdir()
@@ -152,7 +161,9 @@ def main():
         for i in range(args.runs):
             offset = i % len(models)
             for key in models[offset:] + models[:offset]:
-                results[key].append(measure(key, inputs, Path(temp) / key))
+                results[key].append(
+                    measure(key, inputs, Path(temp) / key, include_margins=args.include_margins)
+                )
 
     for model, runs in results.items():
         times, peaks, counts = zip(*runs)

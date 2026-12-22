@@ -17,11 +17,17 @@ def convert(pdf, **kwargs):
     """Stand in for OCR, making both the source and image mode observable."""
     contents = pdf.read_text()
 
-    def save_as_markdown(path, *, image_mode):
-        path.write_text(f"{image_mode}: {contents}")
+    def export_to_markdown(*, image_mode, **options):
+        return f"{image_mode}: {contents}"
 
-    document = SimpleNamespace(save_as_markdown=save_as_markdown, texts=[SimpleNamespace(text=contents)])
-    return SimpleNamespace(status="success", document=document)
+    number = kwargs.get("page_range", (1, 1))[0]
+    page = SimpleNamespace(page_no=number, predictions=SimpleNamespace(vlm_response=None))
+    text = SimpleNamespace(text=contents, prov=[SimpleNamespace(page_no=number)], content_layer="body")
+    document = SimpleNamespace(
+        export_to_markdown=export_to_markdown,
+        pages={number: SimpleNamespace(image=None)}, texts=[text], pictures=[], tables=[],
+    )
+    return SimpleNamespace(status="success", document=document, pages=[page])
 
 
 class CliTests(unittest.TestCase):
@@ -41,6 +47,8 @@ class CliTests(unittest.TestCase):
         doc = SimpleNamespace(ImageRefMode=modes)
         self.enterContext(patch.dict(sys.modules, {"docling_core.types.doc": doc}))
         self.load = self.enterContext(patch.object(cli, "load_converter"))
+        pipeline = self.load.return_value.format_to_options["pdf"].pipeline_options
+        pipeline.vlm_options.model_spec.max_new_tokens = 8000
         self.detect = self.enterContext(patch("pdf2md_ocr.jobs.has_native_text", return_value=False))
         self.convert = self.load.return_value.convert
         self.convert.side_effect = convert
@@ -302,15 +310,12 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.invoke("--format", "text"), 0)
         self.pdf.write_text("new")
 
-        def interrupted(path, *, image_mode):
-            path.write_text("incomplete")
+        def interrupted(path, *args, **kwargs):
+            path.write_bytes(b"incomplete")
             raise KeyboardInterrupt
 
-        document = SimpleNamespace(save_as_markdown=interrupted)
-        self.convert.side_effect = [
-            SimpleNamespace(status="success", document=document)
-        ]
-        self.assertEqual(self.invoke("--format", "text"), 130)
+        with patch.object(Path, "write_text", interrupted):
+            self.assertEqual(self.invoke("--format", "text"), 130)
         self.assertEqual(self.text.read_text(), "placeholder: original")
         self.convert.side_effect = convert
         self.assertEqual(self.invoke("--format", "text"), 0)

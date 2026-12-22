@@ -22,6 +22,7 @@ class Job:
     digest: str
     destinations: dict[str, Path]
     engine: str
+    current: dict[str, Path]
 
 
 def digest_path(output: Path, destination: Path) -> Path:
@@ -71,7 +72,10 @@ def plan_job(
     force: bool,
     *,
     model: str = models.DEFAULT_MODEL,
+    fallback_model: str | None = None,
     mode: str = "auto",
+    page_markers: bool = False,
+    include_margins: bool = False,
 ) -> Job:
     with pdf.open("rb") as source:
         digest = file_digest(source, "sha256").hexdigest()
@@ -81,15 +85,30 @@ def plan_job(
     # Store the actual conversion method per output. Changing the OCR model
     # should never rerun a document that was read directly from its text.
     key = "native-v1" if native else models.model_cache_key(model)
+    if not native and fallback_model is not None:
+        key += f"+fallback={models.model_cache_key(fallback_model)}"
+    if page_markers:
+        key += "+page-markers"
+    if include_margins:
+        key += "+margins"
     digest = f"{digest}\n{key}"
     suffix = f".pages-{pages[0]}-{pages[1]}.md" if pages else ".md"
     relative = pdf.relative_to(input_dir).with_suffix(suffix)
     formats = OUTPUT_DIRS if output_format == "both" else (output_format,)
     destinations = {}
+    current = {}
+    allow_legacy = (
+        engine == models.DEFAULT_MODEL
+        and fallback_model is None
+        and not page_markers
+        and not include_margins
+    )
     for fmt in formats:
         destination = output / OUTPUT_DIRS[fmt] / relative
         if force or not is_current(
-            pdf, digest, output, destination, fmt, allow_legacy=engine == models.DEFAULT_MODEL
+            pdf, digest, output, destination, fmt, allow_legacy=allow_legacy
         ):
             destinations[fmt] = destination
-    return Job(pdf, digest, destinations, engine)
+        else:
+            current[fmt] = destination
+    return Job(pdf, digest, destinations, engine, current)
