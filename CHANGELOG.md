@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.4.0 — En preparación
+
+- [Revisión de datos críticos](README.md#comprobar-datos-críticos) con `--audit` para un Markdown o una colección, incluidas las ediciones manuales. Usa el texto del PDF o una segunda lectura aportada con `--reference`.
+- Informes locales con enlaces al PDF, valores por página, diferencias en artículos, folios, resoluciones exentas, fechas, plazos, nombres, porcentajes y montos, y páginas sin referencia legible.
+- Comparación de celdas por fila y columna. Los recortes y las tablas sin correspondencia se señalan para revisión manual.
+- Protección de la primera lectura cuando un segundo intento pierde una tabla, no aporta texto o discrepa sobre un dato existente. Comprueba los archivos pendientes con `--dry-run` antes de repetir conversiones de versiones anteriores.
+- [Prueba reproducible en español](CONTRIBUTING.md#evaluar-la-detección-de-discrepancias) con errores deliberados y controles sin cambios de valor.
+
 ## 0.3.0 — 22 de diciembre de 2026
 
 El modo automático elige cómo leer cada página. Consulta [cómo actualizar](README.md#actualizar-a-la-versión-030) antes de regenerar archivos que hayas editado.

@@ -2,7 +2,7 @@
 
 Convierte PDF digitales, escaneados o mixtos a Markdown en un **Mac con Apple Silicon**. El programa elige cómo leer cada página y genera dos versiones del documento, una de texto y otra con imágenes. Si interrumpes una conversión, repite el comando para continuar desde el último bloque guardado. Los documentos se procesan en tu Mac.
 
-[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
+[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
 
 ## Qué aporta frente a Docling
 
@@ -79,7 +79,7 @@ Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv
 
 <a name="actualizar-desde-la-versión-010"></a>
 
-### Actualizar a la versión 0.3.0
+### Actualizar a la versión 0.4.0
 
 En la carpeta con el código actualizado, activa el entorno y reinstala el programa. Si instalaste con uv, usa `uv pip install .` en lugar de la segunda línea.
 
@@ -89,7 +89,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Comprueba que aparezca `pdf2md-ocr 0.3.0`. Si vienes de la versión 0.1.0 o 0.2.0, añade `--dry-run --verbose` a tu comando habitual. El nuevo modo automático puede volver a convertir documentos al cambiar el método de lectura. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
+Comprueba que aparezca `pdf2md-ocr 0.4.0`. Usa [`--audit`](#comprobar-datos-críticos) para revisar las conversiones existentes sin repetir el OCR. Antes de volver a convertir, añade `--dry-run --verbose` a tu comando habitual. El modo automático y la segunda lectura pueden volver a procesar archivos de versiones anteriores. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
 
 ## Primera conversión
 
@@ -216,6 +216,31 @@ Si falta un aviso, el título de una figura o una referencia, prueba `--include-
 Al repetir el comando verás los avisos guardados de los archivos que se omiten por estar al día, incluso con `--dry-run`. Si ya hay una revisión guardada, puedes añadir `--quality-report` al comando de conversión para generar el informe sin repetir el OCR. El informe describe la conversión original y no evalúa tus ediciones posteriores.
 
 Para aplicar estas mejoras a un PDF que ya convertiste, elige una carpeta nueva con `--output` o usa `--force` si quieres reemplazar los archivos existentes.
+
+### Comprobar datos críticos
+
+Para revisar una conversión con marcas de página, ejecuta este comando desde la carpeta del proyecto. También sirve si editaste el Markdown. Puedes usar `text/` o `with-images/` de una conversión anterior.
+
+```sh
+pdf2md-ocr --input input_pdfs --audit output_markdown/with-images --output revision
+```
+
+Abre **`revision/reports/critical/RESUMEN.md`**. Elige un documento para ver los valores que cambiaron o aparecen en una sola lectura. El número de página enlaza al PDF original. La revisión deja intactos los archivos de entrada. Los informes locales pueden contener nombres y otros datos sensibles.
+
+El programa busca artículos, folios, números de resoluciones exentas, fechas, plazos, nombres con rótulo o tratamiento, porcentajes y montos. Si el Markdown dice «20 días» y la referencia dice «30 días», compara ambos con el PDF antes de decidir cuál usar.
+
+**Escaneos y tablas.** Para revisar una página escaneada o comprobar a qué fila y columna corresponde una cifra, añade una transcripción revisada o una conversión hecha con otro modelo. Por ejemplo, para revisar la ficha de la [primera conversión](#primera-conversión) con el Markdown de ejemplo como referencia, ejecuta lo siguiente.
+
+```sh
+pdf2md-ocr --input examples/sample.pdf --audit output_markdown/text/sample.md \
+  --reference examples/sample.md --output revision-ficha
+```
+
+- Para varios PDF, indica una carpeta en `--reference` y conserva los nombres y subcarpetas, con extensión `.md`. Para un PDF de varias páginas usa `--page-markers` al convertir. Si transcribes a mano, empieza cada página con `<!-- Página 3 -->` en una línea aparte, cambiando el 3 por el número del PDF. Puedes revisar una selección con `--pages 1,3,7-10`.
+- Si falta una referencia para una página, se aprovecha el texto legible del PDF. Esto permite detectar pérdidas al exportar. El texto digital puede compartir errores con el Markdown. Las dos versiones de una misma conversión también comparten la lectura.
+- Las tablas requieren dos versiones editables con encabezados y filas identificables. Si solo hay un recorte o faltan rótulos, consulta **Cobertura por página** y comprueba las cifras a mano. Una página sin referencia o sin datos reconocidos puede contener errores.
+
+Durante una conversión nueva, si dos métodos discrepan sobre un dato ya leído, el programa conserva la primera lectura y avisa del tipo de dato en la terminal y en `--quality-report`. Esta protección actúa cuando ya se está repitiendo la lectura de una página. Para contrastar todo el documento, usa `--audit`.
 
 ### Recuperar texto con un segundo modelo
 

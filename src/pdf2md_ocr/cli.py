@@ -435,6 +435,15 @@ def build_parser():
         "--quality-report", action="store_true",
         help="Guarda un informe por formato en reports/ con los avisos de cada página.",
     )
+    audit = parser.add_argument_group("Revisar datos críticos sin volver a convertir")
+    audit.add_argument(
+        "--audit", type=Path, metavar="MARKDOWN",
+        help="Contrasta un Markdown o carpeta con los PDF de --input. Solo escribe informes en --output.",
+    )
+    audit.add_argument(
+        "--reference", type=Path, metavar="MARKDOWN",
+        help="Añade a --audit otra lectura por página. Útil para escaneos y tablas editables.",
+    )
     conversion.add_argument(
         "--force", action="store_true",
         help="Reinicia la conversión sin reutilizar bloques ni resultados de los formatos solicitados.",
@@ -462,6 +471,11 @@ def report_error(context, error, verbose):
 def run():
     parser = build_parser()
     args = parser.parse_args()
+    if args.reference and not args.audit:
+        parser.error("--reference requiere --audit con el Markdown que quieres comprobar.")
+    if args.audit and (args.doctor or args.list_models or args.download_model or args.force
+                       or args.fallback_model or args.model or args.mode != "auto"):
+        parser.error("--audit solo revisa archivos existentes. Omite las opciones de conversión.")
     if args.list_models:
         models.list_models()
         return 0
@@ -507,6 +521,14 @@ def run():
         pdfs = [args.input]
     else:
         parser.error(f"Indica un PDF o una carpeta existente. Revisa la ruta {args.input}")
+
+    if args.audit:
+        from pdf2md_ocr.audit import run_audit
+
+        for path in (args.audit, args.reference):
+            if path and not (path.is_dir() or (len(pdfs) == 1 and path.is_file())):
+                parser.error(f"Indica una carpeta o un archivo para un único PDF. Revisa la ruta {path}")
+        return run_audit(pdfs, input_dir, args)
 
     failed = 0
     cached_warnings = 0

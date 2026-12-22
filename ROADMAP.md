@@ -2,7 +2,7 @@
 
 El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérdidas de contenido y facilitar la comprobación de los datos contra el original. Las primeras pruebas se centran en documentos en español, incluidos formularios, circulares y tablas.
 
-**Versión actual · 0.3.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
+**Última versión publicada · 0.3.0.** La 0.4.0 está en preparación. Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
 
 ## 0.2.0 · Revisión y recuperación de contenido
 
@@ -25,22 +25,34 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 [Cómo se lee cada página](README.md#cómo-se-lee-cada-página) · [Cómo reanudar](README.md#reanudar-una-conversión) · [Cómo comparar versiones](CONTRIBUTING.md#comparar-versiones)
 
-**Límites actuales.** Al reanudar se vuelve a leer el bloque incompleto. Dos lecturas pueden discrepar sobre una cifra sin generar un aviso. Comprueba los datos críticos en el PDF.
+**Límite de la reanudación.** Al reanudar se vuelve a leer el bloque incompleto.
 
 ## 0.4.0 · Discrepancias en datos críticos
 
-- [ ] Contrastar referencias a artículos, folios, fechas, plazos, nombres, porcentajes y montos cuando existan lecturas independientes.
-- [ ] Revisar la asociación entre cada cifra y sus encabezados de fila y columna. Diferenciar tablas editables de recortes de referencia.
-- [ ] Conservar la lectura original y señalar los desacuerdos para revisión.
+- [x] Contrastar artículos, folios, resoluciones exentas, fechas, plazos, nombres identificados, porcentajes y montos por página. Admitir una segunda lectura o una transcripción de referencia sin repetir la conversión.
+- [x] Revisar las cifras de tablas editables por fila y columna cuando ambas lecturas permiten identificarlas. Distinguir los recortes de referencia y las tablas pendientes de revisión manual.
+- [x] Conservar la primera lectura ante un desacuerdo sobre un dato ya leído. Mostrar los valores en un informe local opcional y señalar la falta de referencia por página.
+- [x] Incorporar ejemplos ficticios en español y medir aciertos, omisiones y falsas alarmas en cada ejecución de las pruebas.
 
-**Cómo comprobarlo.** Detectar un artículo que cambia de 15 a 16, un plazo que cambia de 30 a 20 días y el intercambio de 25 y 75 entre filas. Comprobar también casos sin cambios. Medir errores que pasan sin aviso y falsas alarmas.
+**Cómo comprobarlo.** Detectar el cambio del artículo 15 al 16, de 30 a 20 días y de $1.500.000 a $150.000. Intercambiar 25 y 75 entre filas y columnas. Omitir un párrafo con un plazo o moverlo a otra página. Verificar que cambiar el formato de una fecha o reordenar filas completas conserve los valores.
+
+[Cómo comprobar datos críticos](README.md#comprobar-datos-críticos) · [Casos reproducibles y resultados](CONTRIBUTING.md#evaluar-la-detección-de-discrepancias)
+
+**Límites actuales.** Las dos lecturas pueden compartir un error. Un recorte por sí solo no permite comprobar las celdas. Queda pendiente reconocer pérdidas de párrafos sin datos críticos.
 
 ## 0.5.0 · Revisión visual y correcciones
 
+- [ ] Indicar por página el grado de confianza y la gravedad de los avisos. Explicar qué se pudo contrastar y separar la falta de evidencia de un desacuerdo. Validar el orden de prioridad con errores conocidos.
 - [ ] Abrir un informe HTML local con el recorte original, las lecturas y el motivo de cada aviso. Filtrar pendientes por gravedad.
 - [ ] Confirmar o corregir el dato y conservar las decisiones al regenerar contenido que no cambió.
 
 **Cómo comprobarlo.** Resolver un desacuerdo, repetir la conversión y comprobar que la corrección se mantiene. Si cambia la fuente, pedir una nueva revisión del fragmento afectado.
+
+## Próximas mejoras de conversión y evaluación
+
+- [ ] **Tablas de varias páginas.** Reconocer encabezados repetidos y filas partidas, conservar la página de origen y pedir revisión si cambian las columnas. Probar tablas contiguas sin relación para evitar uniones incorrectas.
+- [ ] **Evaluación automática en español.** Ampliar las pruebas de 0.4.0 con PDF y transcripciones revisadas, incluidos párrafos omitidos y desplazados. Comparar por versión los errores en el texto, las celdas y los datos críticos, además de los avisos injustificados.
+- [ ] **Tiempo y memoria en documentos pequeños.** Reducir el coste de iniciar varios motores en una misma conversión. Medir arranque, tiempo total y memoria máxima en los mismos documentos de una a cinco páginas y comprobar que se conserva la calidad.
 
 ## 0.6.0 · Procedencia y exportación
 

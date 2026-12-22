@@ -4,6 +4,7 @@ from collections import Counter
 from itertools import groupby
 
 from pdf2md_ocr.checkpoints import Checkpoints
+from pdf2md_ocr.critical import keep_first
 from pdf2md_ocr.jobs import OUTPUT_DIRS, method_name
 from pdf2md_ocr.reports import PageReview
 from pdf2md_ocr.review import RenderedDocument
@@ -101,7 +102,12 @@ def _group(read, engine, start, end, model, progress):
         if next_method and all(weak_reading(p) for p in pages.values()):
             progress.update(f"Página {number} con lectura insuficiente. Se probará {method_name(next_method)}.")
             for n, results in _group(read, next_method, number, number, model, progress):
-                for fmt, (_, recovered, _) in results.items():
+                for fmt, (alternative, recovered, _) in results.items():
+                    original = _extract_page(docs[fmt], number)
+                    if keep_first(pages[fmt], original, alternative):
+                        pages[fmt].method = method_name(engine)
+                        results[fmt] = original, pages[fmt], docs[fmt].notice
+                        continue
                     if "detached_amounts" in pages[fmt].issues and "detached_amounts" not in recovered.issues:
                         recovered.issues.append("detached_amounts")
                         recovered.warnings.append(

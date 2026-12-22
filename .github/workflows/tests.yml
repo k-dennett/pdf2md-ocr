@@ -27,6 +27,7 @@ jobs:
       - name: Test CLI and run the sample in dry-run mode
         run: |
           python -m unittest discover -s tests -v
+          python benchmarks/critical.py
           pdf2md-ocr --version
           pdf2md-ocr --input examples/sample.pdf --dry-run
 

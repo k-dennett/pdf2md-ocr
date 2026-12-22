@@ -1,6 +1,6 @@
 # pdf2md-ocr
 
-[Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
+[Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [Critical data](#check-critical-data) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
 
 Convert digital, scanned or mixed PDFs to Markdown on an **Apple Silicon Mac**. The program chooses how to read each page and produces two versions of the document, one with text and one with embedded images. If a conversion stops, repeat the command to resume from the last saved block. Your documents stay on your Mac. Terminal messages and reports are in Spanish.
 
@@ -77,7 +77,7 @@ pdf2md-ocr --list-models
 
 In a new terminal, return to the project folder and run `source .venv/bin/activate`.
 
-### Upgrade to 0.3.0
+### Upgrade to 0.4.0
 
 From the updated project folder, activate your environment and reinstall the package. If you used uv, replace the second line with `uv pip install .`.
 
@@ -87,7 +87,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Check for `pdf2md-ocr 0.3.0`. If you are upgrading from 0.1.0 or 0.2.0, add `--dry-run --verbose` to your usual command. Automatic mode may convert documents again when the reading method changes. If you edited the Markdown, choose a different folder with `--output` to compare the results.
+Check for `pdf2md-ocr 0.4.0`. Use [`--audit`](#check-critical-data) to check existing conversions without repeating OCR. Add `--dry-run --verbose` to your usual command before converting again. Automatic mode and retries may reprocess outputs from earlier versions. If you edited the Markdown, choose a different folder with `--output` to compare the results.
 
 ## First conversion
 
@@ -214,6 +214,31 @@ If a notice, figure title or reference is missing, try `--include-margins` with 
 Repeating the command shows saved warnings for up-to-date files the program skips, even with `--dry-run`. If the results of the checks are already on file, add `--quality-report` to the conversion command to generate a report without repeating OCR. The report describes the original conversion and does not assess later manual edits.
 
 To apply these improvements to a PDF you already converted, choose a new folder with `--output` or use `--force` if you want to replace the existing files.
+
+### Check critical data
+
+To review an existing conversion with page markers, run the following command from the project folder. This also checks manual edits. You can use either the `text/` or the `with-images/` folder.
+
+```sh
+pdf2md-ocr --input input_pdfs --audit output_markdown/with-images --output review
+```
+
+Open **`review/reports/critical/RESUMEN.md`**. Choose a report to see values that changed or appeared in just one reading. Page numbers link to the original PDF. The audit leaves the inputs untouched. Local reports may contain names and other sensitive data.
+
+The checks target Spanish article references, folio numbers, exempt resolution numbers, dates, deadlines, names with labels or titles, percentages and amounts. If Markdown says “20 días” and the reference says “30 días”, check the PDF before deciding which to use.
+
+**Scans and tables.** To check a scanned page or verify that an amount belongs to the right row and column, supply a reviewed transcript or an independent conversion using another model. To try the example worksheet after the [first conversion](#first-conversion), use the sample Markdown as a reference.
+
+```sh
+pdf2md-ocr --input examples/sample.pdf --audit output_markdown/text/sample.md \
+  --reference examples/sample.md --output review-sample
+```
+
+- For a collection, pass a folder to `--reference` with matching subfolders and filenames ending in `.md`. For multipage PDFs use `--page-markers` during conversion. In a manual transcript, begin each page with a separate line like `<!-- Página 3 -->`, replacing 3 with the physical PDF page number. Use `--pages 1,3,7-10` to review a selection.
+- Pages without a supplied reading use readable PDF text where available. This helps identify export losses. The PDF text and the Markdown may share errors. Both formats from the same conversion also share the same reading.
+- Checking table cells requires two editable tables with identifiable headers and rows. If only a crop is available or labels are ambiguous, see **Cobertura por página** and check the values manually. Pages without a reference or any recognized data may still contain errors.
+
+During a new conversion, when two methods disagree about an existing critical value, the program keeps the first reading and flags the category in the terminal and in `--quality-report`. This protection applies to pages already selected for a retry. Use `--audit` to check the whole document.
 
 ### Recover text with a second model
 

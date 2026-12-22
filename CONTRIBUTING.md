@@ -20,6 +20,21 @@ pdf2md-ocr --input examples/sample.pdf --dry-run
 deactivate
 ```
 
+## Evaluar la detección de discrepancias
+
+Con el entorno de pruebas activo, ejecuta desde la raíz del proyecto `python benchmarks/critical.py`. No necesitas descargar modelos ni tener los PDF de la colección. El comando muestra los aciertos, las omisiones y las falsas alarmas por tipo. Si alguna cifra difiere de la esperada, termina con un código de error.
+
+Para añadir un caso, escribe dos lecturas ficticias de la misma página en [benchmarks/critical.py](benchmarks/critical.py). Especifica el tipo de dato y los valores esperados en el orden Markdown y referencia. Para una celda, incluye también la fila y la columna. Añade un control con otra presentación del mismo contenido. Una tabla que no se pudo alinear se registra como pendiente de revisión y no cuenta como acierto.
+
+### Resultados de la prueba de 0.4.0
+
+- **38 ejemplos ficticios.** Detectó los 29 cambios previstos en 23 ejemplos, sin omisiones ni avisos adicionales. Los 15 controles quedaron sin falsas alarmas. Se probaron, entre otros casos, un cero perdido en un importe, un cambio de artículo, un párrafo omitido y el intercambio de cifras entre filas y columnas.
+- **19 PDF y 720 páginas.** Revisamos por separado los dos formatos generados con 0.3.0 y marcas de página, sin repetir la conversión. Usamos el texto de 588 páginas digitales, RapidOCR local para las 78 que se habían leído con Apple Vision y una transcripción manual de los datos de otra página con dos tablas. RapidOCR no devolvió texto en una contraportada. Las otras 53 páginas estaban en blanco o tenían un fondo decorativo.
+- **Cobertura.** Se compararon 1.339 datos de texto y 19 celdas en 219 páginas con datos reconocidos. Solo dos de las 96 tablas editables tenían una segunda tabla con rótulos comparables. En ambos formatos aparecieron los mismos cuatro avisos. La inspección del original confirmó tres problemas en el Markdown y uno en la lectura auxiliar.
+- **Errores sembrados.** En copias temporales cambiamos un artículo, una fecha, dos plazos y un porcentaje e intercambiamos cuatro celdas. Se detectaron los nueve cambios además de los cuatro avisos originales.
+
+Estas cifras describen la muestra. Para medir omisiones en toda la colección hace falta una transcripción independiente completa. El texto del propio PDF permite evaluar la exportación, pero puede compartir errores con el Markdown.
+
 ## Verificar la conversión en un Mac
 
 Sigue la [guía de instalación](README.md#instalación) o la [versión en inglés](README.en.md#install). Para probar cambios del código sin reinstalar, usa `python -m pip install -e .` o `uv pip install -e .` en el entorno completo.

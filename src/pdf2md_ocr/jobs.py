@@ -123,9 +123,9 @@ def plan_job(
     else:
         key = models.model_cache_key(model)
         if plan and mode == "auto":
-            key = "hybrid-v1+" + key
+            key = "hybrid-v2+" + key
     if uses_models and fallback_model is not None:
-        key += f"+fallback={models.model_cache_key(fallback_model)}"
+        key += f"+fallback-v2={models.model_cache_key(fallback_model)}"
     if page_markers:
         key += "+page-markers"
     if include_margins:
@@ -135,7 +135,7 @@ def plan_job(
     if not uses_models and any(e == "native" for _, e in plan):
         # A nominally native page can still need another method at run time.
         # Bind such outputs and in-progress blocks to the selected models.
-        model_digest += f"+recovery={models.model_cache_key(model)}"
+        model_digest += f"+recovery-v2={models.model_cache_key(model)}"
         if fallback_model:
             model_digest += f"+fallback={models.model_cache_key(fallback_model)}"
     suffix = selection_suffix(pages)

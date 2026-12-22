@@ -3,6 +3,7 @@
 import re
 import unicodedata
 
+from pdf2md_ocr.critical import keep_first
 from pdf2md_ocr.quality import readable
 from pdf2md_ocr.reports import PageReview
 from pdf2md_ocr.review import RenderedDocument, markdown_counts
@@ -176,6 +177,8 @@ def apply_retry(doc: RenderedDocument, page: PageReview, candidate: RenderedDocu
     original = doc.sections.get(page.number, "")
     other = candidate.pages[0]
     alternative = candidate.sections.get(page.number, "").strip("\n")
+    if other.number != page.number:
+        return
     # If the OCR stopped at a grid, compare the locations of the two crops
     # in page coordinates. There may be no matching paragraphs to align.
     a = doc.picture_boxes.get(page.number)
@@ -185,6 +188,9 @@ def apply_retry(doc: RenderedDocument, page: PageReview, candidate: RenderedDocu
         and b is not None and a.intersection_over_union(b) >= 0.8
     )
     change = recover_text(original, page, alternative, other, matching_form=matching_form)
+    if keep_first(page, original, alternative, additions=bool(change)):
+        page.retry = f"{reason}. {page.warnings[-1]}"
+        return
     if not change:
         return
     section, description, resolved = change

@@ -1,0 +1,259 @@
+"""Compare quantities only where both Markdown tables identify the same cell."""
+
+import re
+import unicodedata
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from decimal import Decimal
+
+from .critical_text import cell_facts
+from .critical_types import Difference
+
+
+_PIPE = re.compile(r"(?<!\\)\|")
+_SEPARATOR = re.compile(r":?-+:?")
+_FENCE = re.compile(r"^\s*(\x60{3,}|~{3,})")
+_FOLD = str.maketrans("áéíóúü–−", "aeiouu--")
+
+
+def _key(text: str) -> str:
+    return text.casefold().translate(_FOLD)
+
+
+@dataclass
+class _Table:
+    number: int
+    headers: list[str]
+    rows: list[list[str]]
+    regular: bool
+
+    @property
+    def schema(self) -> tuple[str, ...]:
+        return tuple(sorted(map(_key, self.headers)))
+
+
+def _cells(line: str) -> list[str]:
+    parts = _PIPE.split(line.strip())
+    if len(parts) < 2:
+        return []
+    if not parts[-1]:
+        parts.pop()
+    if not parts[0]:
+        parts.pop(0)
+    return [
+        " ".join(unicodedata.normalize("NFC", cell).replace(r"\|", "|").split()).strip("*_\x60")
+        for cell in parts
+    ]
+
+
+def _divider(line: str) -> int:
+    cells = _cells(line)
+    return len(cells) if all(_SEPARATOR.fullmatch(c) for c in cells) else 0
+
+
+def _parse(markdown: str) -> tuple[str, list[_Table]]:
+    lines = markdown.splitlines(keepends=True)
+    prose, tables = [], []
+    fence = ""
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        marker = _FENCE.match(line)
+        if marker:
+            if not fence:
+                fence = marker[1]
+            elif marker[1].startswith(fence):
+                fence = ""
+        if fence or marker or "|" not in line:
+            prose.append(line)
+            continue
+        headers = _cells(line)
+        width = _divider(lines[i]) if i < len(lines) else 0
+        if not headers or not width:
+            prose.append(line)
+            continue
+        i += 1
+        rows = []
+        while i < len(lines) and (row := _cells(lines[i])):
+            if i + 1 < len(lines) and _divider(lines[i + 1]):
+                break
+            rows.append(row)
+            i += 1
+        regular = width == len(headers) and all(len(row) == width for row in rows)
+        tables.append(_Table(len(tables) + 1, headers, rows, regular))
+        prose.append("\n")
+    return "".join(prose), tables
+
+
+def split_tables(markdown: str) -> tuple[str, int]:
+    """Keep running text apart from quantities checked within their tables."""
+    prose, tables = _parse(markdown)
+    return prose, len(tables)
+
+
+_QUANTITY = re.compile(
+    r"([+-]?) *(US\$|MM?\$|\$|€|CLP|USD|EUR|UF|UTM|UTA)? *([+-]?) *"
+    r"(\d{1,3}(?: \d{3})+|\d{1,3}(?:\.\d{3})+|\d+)([,.]\d+)? *(%|[^\W\d_]{1,12})?",
+    re.I,
+)
+_UNITS = {
+    "$": "clp", "peso": "clp", "pesos": "clp", "€": "eur", "euro": "eur", "euros": "eur",
+    "us$": "usd", "dolar": "usd", "dolares": "usd",
+}
+
+
+def _quantity(cell: str) -> tuple[Decimal, str] | None:
+    value = _key(cell)
+    negative = value.startswith("(") and value.endswith(")")
+    match = _QUANTITY.fullmatch(value[1:-1] if negative else value)
+    if not match:
+        return None
+    before, currency, after, amount, decimal, unit = match.groups()
+    sign = "-" if negative else before or after
+    digits = amount.replace(".", "").replace(" ", "") + (decimal or "").replace(",", ".")
+    unit = _key(currency or unit or "")
+    return Decimal(sign + digits), _UNITS.get(unit, unit)
+
+
+def _short(value: str) -> str:
+    return value if len(value) <= 40 else value[:39] + "…"
+
+
+def _value(header: str, cell: str):
+    if not cell:
+        return None
+    # Keep leading zeroes on identifiers and compare dates, deadlines and
+    # explicitly labelled people using the same rules as in running text.
+    facts = cell_facts(header, cell)
+    return facts or _quantity(cell)
+
+
+def _warning(left: _Table | None, right: _Table | None, reason: str) -> Difference:
+    primary = f"Tabla {left.number}" if left else ""
+    reference = f"Tabla {right.number}" if right else ""
+    return Difference("table", primary, reference, f"{primary or reference} · {reason}")
+
+
+def _row_key(row: list[str], columns: tuple[int, ...]) -> tuple[str, ...]:
+    return tuple(_key(row[i]) for i in columns)
+
+
+def _label_columns(table: _Table) -> tuple[int, ...]:
+    # A quantity must not become the row identifier just because it is unique.
+    candidates = []
+    for i, header in enumerate(table.headers):
+        if _key(header) in {"id", "codigo", "dia", "año", "rbd", "item", "fila"} and not candidates:
+            return (i,)
+        values = [row[i] for row in table.rows if row[i] not in {"", "-", "–", "—"}]
+        if values and all(_quantity(value) is None for value in values):
+            candidates.append(i)
+    if not candidates:
+        for i, header in enumerate(table.headers):
+            if _key(header) in {"n°", "nº"}:
+                return (i,)
+        return ()
+    first = candidates[0]
+    if len(candidates) > 1 and len({_key(row[first]) for row in table.rows}) < len(table.rows):
+        # Two short categorical labels (e.g. fluency and comprehension) may
+        # identify a row together. Never use a paragraph to break a tie.
+        pair = first, candidates[1]
+        keys = {_row_key(row, pair) for row in table.rows}
+        if len(keys) == len(table.rows) and all(0 < len(v) <= 40 for key in keys for v in key):
+            return pair
+    return (first,)
+
+
+def _compare(left: _Table, right: _Table) -> tuple[list[Difference], int]:
+    if not left.regular or not right.regular:
+        return [_warning(left, right, "filas con distinto número de celdas")], 0
+    if not left.rows or not right.rows:
+        return [_warning(left, right, "faltan filas para comparar")], 0
+    headers = list(map(_key, left.headers))
+    counts = Counter(headers)
+    other = {_key(name): i for i, name in enumerate(right.headers)}
+    labels = _label_columns(left)
+    if not labels and (len(left.rows) != 1 or len(right.rows) != 1 or _label_columns(right)):
+        return [_warning(left, right, "faltan rótulos de fila")], 0
+    if any(counts[headers[i]] != 1 for i in labels):
+        return [_warning(left, right, "encabezado de fila repetido")], 0
+    indices = tuple(other[headers[i]] for i in labels)
+    names = Counter(_row_key(row, labels) for row in left.rows)
+    rows = defaultdict(list)
+    for row in right.rows:
+        rows[_row_key(row, indices)].append(row)
+    pairs = []
+    for row in left.rows:
+        key = _row_key(row, labels)
+        if all(key) and names[key] == len(rows[key]) == 1:
+            pairs.append((row, rows[key][0]))
+
+    differences = []
+    if not len(pairs) == len(left.rows) == len(right.rows):
+        differences.append(_warning(left, right, "filas sin correspondencia única"))
+    columns = [
+        (i, other[name]) for i, name in enumerate(headers)
+        if i not in labels and name and counts[name] == 1
+    ]
+    if len(columns) + len(labels) < len(headers):
+        differences.append(_warning(left, right, "encabezados ausentes o repetidos"))
+    checked = 0
+    for row, ref in pairs:
+        for i, j in columns:
+            a, b = _value(left.headers[i], row[i]), _value(right.headers[j], ref[j])
+            if a is None and b is None:
+                continue
+            checked += 1
+            if a != b:
+                name = " / ".join(row[k] for k in labels) or "1"
+                context = f"Tabla {left.number} · fila {_short(name)} · columna {_short(left.headers[i])}"
+                differences.append(Difference("cell", _short(row[i]), _short(ref[j]), context))
+    return differences, checked
+
+
+def _signature(table: _Table) -> tuple:
+    if not table.regular:
+        return ()
+    labels = _label_columns(table)
+    if not labels:
+        return ()
+    indices = tuple(sorted(labels, key=lambda i: _key(table.headers[i])))
+    return _row_key(table.headers, indices), tuple(sorted(_row_key(row, indices) for row in table.rows))
+
+
+def compare_tables_with_count(primary: str, reference: str) -> tuple[list[Difference], int]:
+    """Count aligned cells with a quantity in at least one of the two readings."""
+    _, left = _parse(primary)
+    _, right = _parse(reference)
+    # If the same headers recur within one page, use row labels as well.
+    frequency = Counter(t.schema for t in left + right)
+
+    def group(t: _Table):
+        return t.schema, _signature(t) if frequency[t.schema] > 2 else ()
+
+    counts = Counter(group(t) for t in left)
+    candidates = defaultdict(list)
+    for t in right:
+        candidates[group(t)].append(t)
+    differences = []
+    checked = 0
+    for t in left:
+        key = group(t)
+        matches = candidates[key]
+        if counts[key] == len(matches) == 1:
+            items, count = _compare(t, matches[0])
+            differences.extend(items)
+            checked += count
+        elif matches:
+            differences.append(_warning(t, None, "varias tablas con los mismos rótulos"))
+        else:
+            differences.append(_warning(t, None, "sin tabla equivalente en la segunda lectura"))
+    for key, matches in candidates.items():
+        if not counts[key]:
+            for t in matches:
+                differences.append(_warning(None, t, "sin tabla equivalente en la primera lectura"))
+    return differences, checked
+
+
+def compare_tables(primary: str, reference: str) -> list[Difference]:
+    return compare_tables_with_count(primary, reference)[0]
