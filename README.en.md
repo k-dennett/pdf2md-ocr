@@ -2,7 +2,34 @@
 
 [Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [Critical data](#check-critical-data) · [Visual review](#visual-review-and-corrections) · [Trace sources](#trace-quotes-tables-and-figures) · [MCP assistants](#use-an-assistant) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
 
-Convert digital, scanned or mixed PDFs to Markdown on an **Apple Silicon Mac**. The program chooses how to read each page and produces two versions of the document, one with text and one with embedded images. If a conversion stops, repeat the command to resume from the last saved block. Your documents stay on your Mac. Terminal messages and reports are in Spanish.
+**Convert PDFs to Markdown and verify the evidence before quoting a figure.** Check Spanish names, amounts, dates, deadlines and table cells against the original page. Save a corrected copy, reuse decisions and trace a quote to its source. Terminal messages and reports are in Spanish.
+
+Conversion runs locally on an **Apple Silicon Mac**. You can also review existing Markdown on **Linux**, including whole pages from [maehr/pdf2md](https://github.com/maehr/pdf2md). See the [comparison](COMPARACION.md), [Spanish evaluation](EVALUACION.md) and [compatibility guide](COMPATIBILIDAD.md).
+
+## Try the review with known errors
+
+After installation, run this from the project folder. The sample uses fictional data and requires no model downloads.
+
+```sh
+pdf2md-ocr --input benchmarks/es/desarrollo/pdf/biblioteca.pdf \
+  --audit benchmarks/es/errores/biblioteca.md \
+  --reference benchmarks/es/desarrollo/reference/biblioteca.md \
+  --check-paragraphs --visual-review --export-json --output review-example
+```
+
+Open **`review-example/reports/critical/index.html`**. The report lists 12 discrepancies on four pages. Check article 15 on the first page and the swapped quantities 25 and 75 on page four.
+
+![A Spanish article number checked against the original PDF](examples/critical-review.png)
+
+**Already have Markdown?** Compare this [actual output of maehr/pdf2md `fast`](benchmarks/es/resultados/final/maehr/faros.md) with [page 4 of the PDF](benchmarks/es/final/pdf/faros.pdf#page=4). No second transcript or OCR pass is needed for this table.
+
+```sh
+pdf2md-ocr --input benchmarks/es/final/pdf/faros.pdf \
+  --audit benchmarks/es/resultados/final/maehr/faros.md --pages 4 \
+  --visual-review --export-json --output check-faros --fail-on critical
+```
+
+Expect exit code **3** and six cell alerts in `check-faros/reports/critical/index.html`. The first row label, "Borde norte", was split across two cells. The original has 101 under "Tarde" and 83 under "Madrugada". Ambiguous labels or missing coordinates can prevent this check.
 
 ## What this adds to Docling
 
@@ -33,7 +60,7 @@ En el huerto del curso plantamos un poroto y medimos la altura del tallo cada tr
 
 ## Choose a model
 
-Use a Mac with an **M1 or newer Apple chip**, [macOS 14 or later and Metal access](https://ml-explore.github.io/mlx/build/html/install.html). This includes Apple Silicon versions of the MacBook Air, MacBook Pro, iMac, Mac mini, Mac Studio and Mac Pro. Intel Macs are unsupported.
+To convert PDFs, use a Mac with an **M1 or newer Apple chip**, [macOS 14 or later and Metal access](https://ml-explore.github.io/mlx/build/html/install.html). For review on Linux, install the package with Python 3.12 and run the example above.
 
 | Unified memory | Recommendation |
 |---|---|
@@ -82,7 +109,9 @@ In a new terminal, return to the project folder and run `source .venv/bin/activa
 <a name="upgrade-to-050"></a>
 <a name="upgrade-to-060"></a>
 
-### Upgrade to 0.7.0
+<a name="upgrade-to-070"></a>
+
+### Upgrade to 1.0.0
 
 From the updated project folder, activate your environment and reinstall the package. If you used uv, replace the second line with `uv pip install .`.
 
@@ -92,7 +121,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Check for `pdf2md-ocr 0.7.0`. Use [`--audit` with `--visual-review`](#visual-review-and-corrections) to review and correct existing conversions. Add `--dry-run --verbose` to your usual command before converting again. Automatic mode and retries may reprocess outputs from earlier versions. If you edited the Markdown, choose a different folder with `--output` to compare the results.
+Check for `pdf2md-ocr 1.0.0`. Export your review decisions before upgrading. Completed 0.7.0 files with the same options are reused. Choose a new `--output` directory to benefit from the new table reader. Use [`--audit` with `--visual-review`](#visual-review-and-corrections) to check an existing conversion. Add `--dry-run --verbose` to preview the remaining work.
 
 ## First conversion
 
@@ -241,7 +270,9 @@ pdf2md-ocr --input examples/sample.pdf --audit output_markdown/text/sample.md \
 
 - For a collection, pass a folder to `--reference` with matching subfolders and filenames ending in `.md`. For multipage PDFs use `--page-markers` during conversion. In a manual transcript, begin each page with a separate line like `<!-- Página 3 -->`, replacing 3 with the physical PDF page number. Use `--pages 1,3,7-10` to review a selection.
 - Pages without a supplied reading use readable PDF text where available. This helps identify export losses. The PDF text and the Markdown may share errors. Both formats from the same conversion also share the same reading.
-- Checking table cells requires two editable tables with identifiable headers and rows. If only a crop is available or labels are ambiguous, see **Cobertura por página** and check the values manually. Pages without a reference or any recognized data may still contain errors.
+- Check simple numeric tables using the positions of digital text on the original page. For more complex tables provide a second editable table. Check ambiguous cells and handwritten corrections manually. The report and JSON can link a possible continuation on the next page. Rows keep their original page numbers.
+
+For Markdown generated by maehr/pdf2md, use `--preserve-pages --split none` during conversion. Add `--check-paragraphs` to the audit to flag possible omissions and moves of longer passages. Add `--fail-on critical` to return exit code **3** after writing the reports if critical issues remain unresolved. `important` also covers important warnings and `any` includes minor warnings. Review failures and missing pages return **1**. A successful run can still include pages without comparable evidence.
 
 During a new conversion, when two methods disagree about an existing critical value, the program keeps the first reading and flags the category in the terminal and in `--quality-report`. This protection applies to pages already selected for a retry. Use `--audit` to check the whole document.
 
@@ -256,10 +287,12 @@ pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
 
 Open **`review/reports/critical/index.html`** in your browser. It works offline. Keep the `pages/` folder beside the HTML file. Store the report privately as it contains document text and images.
 
-1. In **Pendientes** (pending), select **Crítica** to start with disagreements and possible content loss. Filter by document or page. **Todas** includes pages without warnings.
+1. In **Pendientes** (pending), select **Crítica** to start with disagreements and possible content loss. Each page is listed under its highest unresolved priority. In **Todas** (all), you can filter by any warning or include pages with no warnings.
 2. Check the original crop. If the program could not identify a unique location, zoom in or click the PDF name. **Ver cobertura** shows what was checked.
 3. Choose **Confirmar** to keep the Markdown or **Corregir** to change it. Find or select the exact passage, enter the replacement and click **Guardar corrección**. Use **Reabrir** to undo a decision.
 4. **Descargar Markdown** saves a copy of the current document. If you used `--pages`, it includes only those pages. Save your work across all documents with **Decisiones → Exportar JSON** before closing.
+
+Choose **Decisiones → Medir revisión** to time a session. The timer pauses when you hide the tab. Resume it manually and export the JSON before leaving to include `review_seconds`.
 
 **Confidence** describes the evidence available for the values checked. Even a high-confidence page may contain errors. **Severity** tells you what to review first.
 
@@ -327,6 +360,8 @@ Open the report in `second-pass/reports/with-images/`. The **Segunda lectura** s
 - If the second model fails, the program saves the first reading of the affected pages. Repeat the command to retry the pending blocks.
 
 ## How good is the OCR?
+
+The [1.0.0 evaluation](EVALUACION.md) covers 60 fictional Spanish pages and scores body text, margins, numeric cells and critical data separately. It includes direct runs of Docling and both quality modes of maehr/pdf2md. After installation, run `python benchmarks/replay.py` from this repository to reproduce the scores without downloading models. The tests below focus on choosing a visual OCR model.
 
 ### Local test in Spanish
 

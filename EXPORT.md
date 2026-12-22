@@ -63,6 +63,16 @@ Cada elemento tiene `id`, `type`, `line`, `location` y `bbox`. El identificador 
 | `table` | `regular` indica si el ancho de las filas coincide con el encabezado. Cada entrada de `cells` tiene `row`, `column`, `text`, `location` y `bbox`. Las tablas se separan por página. |
 | `figure` | `figure` es el ordinal dentro de la página desde 1 y `alt` el texto alternativo disponible. |
 
+Si dos tablas parecen continuar entre páginas físicas consecutivas, la segunda puede incluir `possible_continuation`. Sigue `previous_id` hasta el `id` de la tabla anterior y coteja las dos páginas. `kind` indica el motivo de la asociación.
+
+| Valor | Qué comprobar |
+|---|---|
+| `repeated_header` | Encabezados repetidos junto al salto de página. Dos tablas distintas pueden tener las mismas columnas. |
+| `split_row` | La última fila y la primera de la página siguiente tienen celdas que podrían completarse entre sí. |
+| `changed_columns` | Cambió un encabezado o el orden de las columnas. Verifica la correspondencia de cada cifra. |
+
+El enlace es una sugerencia. Los encabezados, filas, coordenadas y páginas se conservan por separado. Al pedir solo la segunda página, el enlace se omite. El campo es opcional en el formato 1 y los lectores anteriores pueden ignorarlo.
+
 `bbox` representa **[izquierda, arriba, derecha, abajo]**, de 0 a 1 sobre la página visible con su rotación aplicada. El origen está arriba a la izquierda. Multiplica las posiciones horizontales por el ancho y las verticales por el alto de la página renderizada. El rectángulo de una tabla abarca el texto de sus celdas y puede excluir los bordes.
 
 | `location` | Interpretación |

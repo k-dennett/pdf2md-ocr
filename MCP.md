@@ -6,6 +6,8 @@ Elige una carpeta que contenga únicamente los PDF que quieres poner a disposici
 
 ## 1. Instalar el complemento
 
+En Mac puedes convertir y consultar. En Linux usa `--read-only` con una colección que ya hayas [exportado en JSON](EXPORT.md). Puedes generarla con `--audit` y `--export-json` en el propio equipo a partir de los PDF y el Markdown por página. Consulta la [guía de compatibilidad](COMPATIBILIDAD.md).
+
 Desde la raíz del repositorio, activa el entorno de Python 3.12 de la [instalación habitual](README.md#instalación).
 
 ```sh

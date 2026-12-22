@@ -1,14 +1,43 @@
 # pdf2md-ocr
 
-Convierte PDF digitales, escaneados o mixtos a Markdown en un **Mac con Apple Silicon**. El programa elige cómo leer cada página y genera dos versiones del documento, una de texto y otra con imágenes. Si interrumpes una conversión, repite el comando para continuar desde el último bloque guardado. Los documentos se procesan en tu Mac.
+**Convierte PDF a Markdown y comprueba los datos antes de citarlos.** Si una tabla conserva todas las cifras pero cambia dos de columna, puedes localizar la fila, ver el original, corregir la copia y consultar después la página desde un asistente.
+
+La conversión se ejecuta en un **Mac con Apple Silicon**. La revisión también funciona en **Linux** con Markdown existente, incluido el de [maehr/pdf2md](https://github.com/maehr/pdf2md). Ambos flujos se ejecutan localmente.
+
+[Probar un ejemplo con errores](#probar-la-revisión-en-cinco-páginas) · [Comparar herramientas](COMPARACION.md) · [Evaluación en español](EVALUACION.md) · [Compatibilidad y actualización a 1.0.0](COMPATIBILIDAD.md)
 
 [Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Revisión visual](#revisión-visual-y-correcciones) · [Trazabilidad y JSON](EXPORT.md) · [Asistentes MCP](MCP.md) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
 
-## Qué aporta frente a Docling
+<a name="qué-aporta-frente-a-docling"></a>
 
-[Docling](https://docling-project.github.io/docling/reference/cli/) hace la conversión y permite elegir entre muchos modelos y formatos. **pdf2md-ocr** te ayuda a mantener al día una colección de documentos en Markdown.
+## Probar la revisión en cinco páginas
 
-Si ya convertiste 500 documentos y agregas cinco, vuelve a ejecutar el mismo comando. Solo procesa los cinco nuevos, conserva las subcarpetas y genera ambas versiones sin repetir el OCR. Con `--dry-run` puedes revisar el trabajo pendiente antes de empezar. Si necesitas otros formatos de salida o más modelos, conviene usar Docling directamente.
+Tras la [instalación](#instalación), ejecuta este ejemplo desde el repositorio. Incluye un [PDF ficticio](benchmarks/es/desarrollo/pdf/biblioteca.pdf), una [lectura con errores](benchmarks/es/errores/biblioteca.md) y una [transcripción de referencia](benchmarks/es/desarrollo/reference/biblioteca.md). Funciona sin descargar modelos.
+
+```sh
+pdf2md-ocr --input benchmarks/es/desarrollo/pdf/biblioteca.pdf \
+  --audit benchmarks/es/errores/biblioteca.md \
+  --reference benchmarks/es/desarrollo/reference/biblioteca.md \
+  --check-paragraphs --visual-review --export-json --output revision-ejemplo
+```
+
+Abre **`revision-ejemplo/reports/critical/index.html`**. Hay 12 discrepancias en cuatro páginas. En la primera, el PDF indica el artículo **15** y el Markdown dice **16**. En la cuarta, las cantidades **25** y **75** quedaron intercambiadas. Comprueba las lecturas, pulsa **Corregir** y descarga la copia. Los originales permanecen intactos.
+
+![Revisión de un artículo junto al recorte del PDF y las dos lecturas](examples/critical-review.png)
+
+**Si ya tienes Markdown**, puedes comprobarlo sin convertir de nuevo. En esta [salida de maehr/pdf2md `fast`](benchmarks/es/resultados/final/maehr/faros.md), el rótulo «Borde norte» acabó repartido entre dos celdas. El siguiente comando compara la tabla con la [página 4 del PDF](benchmarks/es/final/pdf/faros.pdf#page=4), sin otra transcripción.
+
+```sh
+pdf2md-ocr --input benchmarks/es/final/pdf/faros.pdf \
+  --audit benchmarks/es/resultados/final/maehr/faros.md --pages 4 \
+  --visual-review --export-json --output control-faros --fail-on critical
+```
+
+El código de salida **3** es el esperado. Abre `control-faros/reports/critical/index.html`. Encontrarás seis avisos con la fila y columna afectadas. En «Borde norte», el PDF muestra **101** por la tarde y **83** de madrugada. En tablas sin rótulos claros o sin posiciones legibles, el informe indica qué queda por comprobar.
+
+## Qué aporta al convertir una colección
+
+[Docling](https://github.com/docling-project/docling) aporta el análisis de diseño y los motores de lectura. pdf2md-ocr elige el método por página, guarda avances y genera texto y Markdown con imágenes a partir de una misma lectura. Al agregar cinco PDF a una colección de 500, vuelve a ejecutar el mismo comando para procesar solo los nuevos. Con `--dry-run` puedes consultar el trabajo pendiente.
 
 <table>
 <tr><th>PDF de ejemplo</th><th>Resultado con Unlimited-OCR 2</th></tr>
@@ -33,7 +62,7 @@ En el huerto del curso plantamos un poroto y medimos la altura del tallo cada tr
 
 ## Qué modelo elegir
 
-Necesitas un Mac con chip **M1 o posterior**, [macOS 14 o posterior y acceso a Metal](https://ml-explore.github.io/mlx/build/html/install.html). Puede ser un MacBook Air, MacBook Pro, iMac, Mac mini, Mac Studio o Mac Pro con Apple Silicon. Los Mac con Intel quedan fuera.
+Para convertir necesitas un Mac con chip **M1 o posterior**, [macOS 14 o posterior y acceso a Metal](https://ml-explore.github.io/mlx/build/html/install.html). Para [revisar en Linux](COMPATIBILIDAD.md) basta con el PDF y el Markdown por página.
 
 | Memoria unificada | Recomendación |
 |---|---|
@@ -83,7 +112,9 @@ Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv
 <a name="actualizar-a-la-versión-050"></a>
 <a name="actualizar-a-la-versión-060"></a>
 
-### Actualizar a la versión 0.7.0
+<a name="actualizar-a-la-versión-070"></a>
+
+### Actualizar a la versión 1.0.0
 
 En la carpeta con el código actualizado, activa el entorno y reinstala el programa. Si instalaste con uv, usa `uv pip install .` en lugar de la segunda línea.
 
@@ -93,7 +124,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Comprueba que aparezca `pdf2md-ocr 0.7.0`. Usa [`--audit` con `--visual-review`](#revisión-visual-y-correcciones) para comprobar y corregir las conversiones existentes. Antes de volver a convertir, añade `--dry-run --verbose` a tu comando habitual. El modo automático y la segunda lectura pueden volver a procesar archivos de versiones anteriores. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
+Comprueba que aparezca `pdf2md-ocr 1.0.0`. Los resultados terminados con la versión 0.7.0 y las mismas opciones se reutilizan. Para probar la nueva lectura de tablas, convierte en otra carpeta con `--output`. Antes de actualizar, exporta tus decisiones. Consulta cómo [recuperar una conversión y conservar las correcciones](COMPATIBILIDAD.md).
 
 ## Primera conversión
 
@@ -242,7 +273,21 @@ pdf2md-ocr --input examples/sample.pdf --audit output_markdown/text/sample.md \
 
 - Para varios PDF, indica una carpeta en `--reference` y conserva los nombres y subcarpetas, con extensión `.md`. Para un PDF de varias páginas usa `--page-markers` al convertir. Si transcribes a mano, empieza cada página con `<!-- Página 3 -->` en una línea aparte, cambiando el 3 por el número del PDF. Puedes revisar una selección con `--pages 1,3,7-10`.
 - Si falta una referencia para una página, se aprovecha el texto legible del PDF. Esto permite detectar pérdidas al exportar. El texto digital puede compartir errores con el Markdown. Las dos versiones de una misma conversión también comparten la lectura.
-- Las tablas requieren dos versiones editables con encabezados y filas identificables. Si solo hay un recorte o faltan rótulos, consulta **Cobertura por página** y comprueba las cifras a mano. Una página sin referencia o sin datos reconocidos puede contener errores.
+- Para tablas numéricas sencillas con rótulos únicos se pueden cotejar las columnas con su posición en el PDF digital. Al convertir, solo se realinean filas mal formadas cuando se conservan todas las cifras. Comprueba cada ajuste en el informe. Para tablas complejas, añade una segunda tabla editable. Si faltan rótulos o solo hay un recorte, revisa las cifras a mano.
+- Si dos tablas parecen continuar entre páginas, el informe del documento enlaza las dos páginas. Una fila partida o un cambio de columnas requiere revisión. Cada celda conserva su página de origen.
+
+### Comprobar Markdown de otro conversor
+
+Conserva las páginas completas. Se aceptan tanto `<!-- Página 3 -->` como `<!-- pdf-page: 3 -->`. Si usas [maehr/pdf2md](https://github.com/maehr/pdf2md), conserva `--preserve-pages --split none`. Luego ejecuta, por ejemplo, el siguiente comando con tus archivos.
+
+```sh
+pdf2md-ocr --input informe.pdf --audit informe.md --output control \
+  --check-paragraphs --visual-review --export-json --fail-on critical
+```
+
+`--check-paragraphs` busca fragmentos largos de prosa omitidos o trasladados a otra página de la selección. Los pasajes breves o repetidos pueden pasar inadvertidos. En escaneos, añade `--reference` para cotejar con otra lectura.
+
+Con `--fail-on critical` se escriben los informes y el programa devuelve **3** si quedan avisos críticos sin resolver. `important` añade los importantes y `any` incluye también los leves. Consulta los [códigos de salida y límites](COMPATIBILIDAD.md#automatizar-la-revisión). Una ejecución satisfactoria puede incluir páginas sin datos comparables.
 
 Durante una conversión nueva, si dos métodos discrepan sobre un dato ya leído, el programa conserva la primera lectura y avisa del tipo de dato en la terminal y en `--quality-report`. Esta protección actúa cuando ya se está repitiendo la lectura de una página. Para contrastar todo el documento, usa `--audit`.
 
@@ -257,10 +302,12 @@ pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
 
 Abre **`revision/reports/critical/index.html`** en el navegador. Funciona sin conexión. Conserva la carpeta `pages/` junto al HTML. El informe contiene el texto y las imágenes de los documentos, así que guárdalo en un lugar privado.
 
-1. En **Pendientes**, elige **Crítica** para empezar por las discrepancias y posibles pérdidas de contenido. Filtra por documento o página. En **Todas** puedes revisar incluso páginas sin avisos.
+1. En **Pendientes**, elige **Crítica** para empezar por las discrepancias y posibles pérdidas de contenido. Cada página aparece según su aviso pendiente más grave. En **Todas** puedes filtrar por cualquier aviso y consultar incluso páginas sin avisos.
 2. Comprueba el dato en el recorte. Si no se pudo localizar una zona única, amplía la página o pulsa el nombre del PDF. **Ver cobertura** indica qué se contrastó.
 3. Pulsa **Confirmar** para conservar el Markdown o **Corregir** para cambiarlo. Busca o selecciona el fragmento exacto, escribe el texto correcto y pulsa **Guardar corrección**. **Reabrir** permite deshacer esa decisión.
 4. **Descargar Markdown** guarda una copia del documento seleccionado. Si usaste `--pages`, incluye solo esas páginas. Para conservar el trabajo de toda la colección, elige **Decisiones → Exportar JSON** antes de cerrar.
+
+Para cronometrar el trabajo, pulsa **Decisiones → Medir revisión**. El reloj se pausa al ocultar la pestaña. Elige **Reanudar** para seguir. Exporta el JSON antes de cerrar para guardar los segundos de la sesión en `review_seconds`.
 
 La **confianza** describe los datos que se pudieron comprobar. Una página con confianza alta aún puede contener errores. La **gravedad** indica qué conviene revisar primero.
 
@@ -328,6 +375,8 @@ Abre el informe en `resultados-segunda-lectura/reports/with-images/`. En **Segun
 - Si falla el segundo modelo, se guarda la primera lectura de las páginas afectadas. Repite el comando para reintentar los bloques pendientes.
 
 ## Qué tan bueno es el OCR
+
+La [evaluación de 1.0.0](EVALUACION.md) compara el texto, los márgenes, las celdas y los datos críticos en 60 páginas ficticias en español. En la carpeta del proyecto instalado, ejecuta `python benchmarks/replay.py` para comprobar las puntuaciones sin descargar modelos. La [comparación de herramientas](COMPARACION.md) explica cuándo usar cada una. Las pruebas siguientes te ayudan a elegir el modelo visual si necesitas OCR.
 
 ### Prueba local en español
 

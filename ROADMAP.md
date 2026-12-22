@@ -1,8 +1,8 @@
 # Hoja de ruta de pdf2md-ocr
 
-El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérdidas de contenido y facilitar la comprobación de los datos contra el original. Las primeras pruebas se centran en documentos en español, incluidos formularios, circulares y tablas.
+El objetivo es obtener y mantener colecciones de PDF en Markdown, detectar pérdidas de contenido y comprobar cifras o citas frente al original. La conversión se ejecuta en Mac con Apple Silicon. La revisión de los archivos existentes funciona también en Linux.
 
-**Versión actual · 0.7.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
+**Versión 1.0.0 en preparación.** [Qué se puede comprobar](EVALUACION.md) · [Cuándo elegir este proyecto](COMPARACION.md) · [Cómo actualizar](COMPATIBILIDAD.md) · [Historial de cambios](CHANGELOG.md).
 
 ## 0.2.0 · Revisión y recuperación de contenido
 
@@ -38,7 +38,7 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 [Cómo comprobar datos críticos](README.md#comprobar-datos-críticos) · [Casos reproducibles y resultados](CONTRIBUTING.md#evaluar-la-detección-de-discrepancias)
 
-**Límites actuales.** Las dos lecturas pueden compartir un error. Un recorte por sí solo no permite comprobar las celdas. Queda pendiente reconocer pérdidas de párrafos sin datos críticos.
+**Límites actuales.** Las dos lecturas pueden compartir un error. Un recorte por sí solo no permite comprobar las celdas. Desde 1.0.0, `--check-paragraphs` también busca omisiones o traslados de prosa extensa. Las frases breves y los pasajes repetidos requieren revisión manual.
 
 ## 0.5.0 · Revisión visual y correcciones
 
@@ -52,11 +52,11 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 **Límites actuales.** Cuando la ubicación es ambigua, se muestra la página completa. Si cambia la imagen de la página original, se vuelven a comprobar sus decisiones. La confianza describe los datos comparables y no garantiza la transcripción completa.
 
-## Próximas mejoras de conversión y evaluación
+## Mejoras de conversión y evaluación incorporadas en 1.0.0
 
-- [ ] **Tablas de varias páginas.** Reconocer encabezados repetidos y filas partidas, conservar la página de origen y pedir revisión si cambian las columnas. Probar tablas contiguas sin relación para evitar uniones incorrectas.
-- [ ] **Evaluación automática en español.** Ampliar las pruebas de 0.4.0 con PDF y transcripciones revisadas, incluidos párrafos omitidos y desplazados. Comparar por versión los errores en el texto, las celdas y los datos críticos, además de los avisos injustificados.
-- [ ] **Tiempo y memoria en documentos pequeños.** Reducir el coste de iniciar varios motores en una misma conversión. Medir arranque, tiempo total y memoria máxima en los mismos documentos de una a cinco páginas y comprobar que se conserva la calidad.
+- [x] **Tablas de varias páginas.** Señalar posibles continuaciones por encabezados repetidos, filas partidas o cambios de columnas. Los datos conservan la página de origen. Las pruebas incluyen tablas contiguas sin relación. [Cómo interpretar los enlaces](EXPORT.md#formato-de-la-versión-1).
+- [x] **Evaluación automática en español.** Comparar texto, celdas y datos críticos entre versiones. Detectar posibles omisiones y traslados de prosa. Medir errores sin aviso y falsas alarmas en ejemplos con respuesta conocida.
+- [x] **Tiempo y memoria en documentos pequeños.** Evitar iniciar el análisis de diseño en texto digital sencillo cuando coinciden las líneas y su orden. Comparar ambas salidas byte por byte con 0.7.0 en documentos de una a cinco páginas.
 
 ## 0.6.0 · Procedencia y exportación
 
@@ -67,7 +67,7 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 [Cómo consultar el JSON](EXPORT.md) · [Prueba con los 19 PDF](CONTRIBUTING.md#probar-la-trazabilidad)
 
-**Límites actuales.** Los escaneos sin texto digital conservan la referencia de página. Las tablas que se extienden por varias páginas se identifican por separado. Si solo se localizaron algunas celdas, consulta sus zonas individuales.
+**Límites actuales.** Los escaneos sin texto digital conservan la referencia de página. Las tablas que se extienden por varias páginas se mantienen por separado y pueden incluir un enlace de continuidad. Si solo se localizaron algunas celdas, consulta sus zonas individuales.
 
 ## 0.7.0 · Integración con asistentes
 
@@ -82,7 +82,9 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 ## 1.0.0 · Estabilidad y evaluación reproducible
 
-- [ ] Publicar una evaluación en español con referencias revisadas a mano, datos públicos o ficticios y ejemplos que se puedan redistribuir.
-- [ ] Documentar compatibilidad, actualización, limitaciones y recuperación ante interrupciones.
+- [x] Incluir una [evaluación reproducible en español](EVALUACION.md) con transcripciones previas a la conversión y ejemplos con errores conocidos. De las 50 páginas ficticias iniciales, 40 sirvieron para desarrollo y 10 para la primera prueba. Se añadieron 10 páginas de confirmación después de corregir un fallo de la primera prueba.
+- [x] Documentar [compatibilidad, actualización, límites y recuperación ante interrupciones](COMPATIBILIDAD.md).
 
-**Cómo comprobarlo.** Partir de 50 páginas repartidas entre documentos digitales, escaneos difíciles, formularios, tablas numéricas y páginas con notas o firmas. Reservar una parte para la evaluación final. Medir por separado cuerpo y márgenes, exactitud por celda, errores críticos sin aviso, utilidad de las alertas, tiempo de revisión, tiempo de conversión y memoria.
+**Cómo comprobarlo.** Ejecuta `python benchmarks/critical.py`, `python benchmarks/known.py` y `python benchmarks/replay.py`. Sigue la [guía de evaluación](EVALUACION.md) para medir por separado cuerpo, márgenes, celdas, errores sin aviso, utilidad de las alertas, tiempo de revisión, tiempo de conversión y memoria.
+
+**Alcance de la revisión.** Las referencias se contrastaron visualmente con las páginas renderizadas. Sigue pendiente la validación independiente por una persona y la medición del tiempo de trabajo con revisores humanos. Los datos de la colección privada de 19 PDF se informan por separado.

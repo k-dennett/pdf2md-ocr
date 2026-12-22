@@ -16,7 +16,7 @@ Cada carpeta contiene los Markdown generados por los conversores. Al lado está 
 
 - [Antes de corregir los rótulos partidos](primera-reserva-2d3bad4) se perdieron seis ubicaciones en la tabla de `faros`. Los JSON de este grupo se generaron con el auditor de `2d3bad4`.
 - [En un ensayo previo de maehr/pdf2md best](incidencia-mlx) se activó el lector alternativo en tres páginas de `feria` después de un fallo de la GPU. Se conserva la lectura diferente y el registro de los motores usados en ese documento.
-- [Los resultados asistidos](revisado.json) corresponden a las páginas de desarrollo de pdf2md-ocr 1.0.0 tras [corregir cuatro celdas](decisiones-tablas.json) en dos documentos.
+- [Los resultados asistidos](revisado.json) corresponden a las páginas de desarrollo de pdf2md-ocr 1.0.0 tras corregir cuatro celdas en dos documentos. Están disponibles las decisiones de [Mac](decisiones-tablas.json) y de [Linux](decisiones-tablas-linux.json).
 - [La prueba de una a cinco páginas](pequenos.json) usa únicamente texto digital sencillo.
 
 Los datos originales de la colección local de 19 PDF quedan fuera de este conjunto.

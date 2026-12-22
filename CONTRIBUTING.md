@@ -4,22 +4,29 @@ Puedes enviar informes de errores y propuestas de cambios en español o inglés.
 
 ## Informar de un problema
 
-Incluye la versión de `pdf2md-ocr --version`, las versiones de macOS y Python, el comando utilizado y el resultado esperado. Revisa la salida de `--doctor` y `--verbose` antes de compartirla. Quita nombres y rutas privadas. Si necesitas incluir un documento, usa datos ficticios.
+Incluye la versión de `pdf2md-ocr --version`, el sistema operativo, Python, el comando utilizado y el resultado esperado. Para problemas de conversión en Mac, revisa la salida de `--doctor` y `--verbose` antes de compartirla. Quita nombres y rutas privadas. Si necesitas incluir un documento, usa datos ficticios.
 
 ## Ejecutar las pruebas
 
-Desde la raíz del proyecto, puedes probar la interfaz y la detección de texto sin GPU ni descargas de modelos. Estas pruebas simulan el OCR. El entorno ligero omite las pruebas que requieren Docling u otras dependencias de la instalación completa.
+Desde la raíz del proyecto, puedes probar la interfaz y la detección de texto sin descargar modelos. En Linux se omiten las pruebas que requieren Docling o el entorno de Apple. En Mac con Apple Silicon se instala el entorno completo.
 
 ```sh
 python3.12 -m venv .venv-test
 source .venv-test/bin/activate
-python -m pip install 'rich>=15,<16' 'pypdfium2>=5,<6' 'Pillow>=10' 'opencv-python-headless>=4.8' 'numpy>=1.26' jsonschema
-python -m pip install --no-deps -e .
-python -m pip install 'mcp>=1.26,<2'
+python -m pip install -e '.[mcp]'
 python -m unittest discover -s tests -v
+python benchmarks/critical.py
+python benchmarks/known.py
+python benchmarks/replay.py
 pdf2md-ocr --input examples/sample.pdf --dry-run
 deactivate
 ```
+
+## Comparar conversiones de la versión 1.0.0
+
+La [evaluación en español](EVALUACION.md) incluye los comandos, las referencias y las lecturas de cinco configuraciones. `replay.py` vuelve a puntuar los Markdown guardados sin ejecutar OCR. Si falla, usa `evaluate.py --markdown` sobre la carpeta indicada para localizar las diferencias. Trabaja con las 40 páginas de desarrollo. Mantén aparte las pruebas reservadas. Las 60 páginas de 1.0.0 ya se han medido. Introduce una nueva muestra antes de hacer afirmaciones sobre documentos inéditos. Registra los cambios intencionales en las referencias o las reglas y calcula de nuevo la comparación.
+
+Para comprobar una mejora de extracción, ejecuta `benchmarks/evaluate.py` sobre el mismo grupo y añade `--baseline` con el resumen anterior. Revisa en `results.json` las páginas afectadas antes de aceptar el cambio. Comprueba los errores sin aviso y las celdas sin ubicación, además de los errores de texto. Las pruebas en GitHub utilizan los ejemplos limpios y los que contienen errores, sin descargar modelos ni compartir documentos privados.
 
 ## Evaluar la detección de discrepancias
 
@@ -39,6 +46,8 @@ Estas cifras describen la muestra. Para medir omisiones en toda la colección ha
 ## Probar la revisión visual
 
 Ejecuta `python -m unittest discover -s tests -p 'test_visual_review.py'`. Las pruebas comprueban la prioridad de los 38 casos conocidos, el tratamiento de páginas sin evidencia, los recortes, las correcciones y la conservación de las imágenes.
+
+Para comprobar los filtros, abre el [ejemplo de cinco páginas](README.md#probar-la-revisión-en-cinco-páginas) sin decisiones previas. En **Pendientes**, comprueba que hay cuatro páginas críticas y cero importantes. Al pasar a **Todas** con **Importante** seleccionado, debe aparecer la primera página. Tiene dos avisos importantes y tres críticos. Tras corregir los tres datos críticos, esa página debe pasar a prioridad importante. La suma de las tres prioridades pendientes debe coincidir con el total de páginas por revisar.
 
 Para probar el navegador, usa la [revisión visual](README.md#revisión-visual-y-correcciones) con una copia del ejemplo en la que hayas cambiado una cifra. Filtra por gravedad crítica, corrige el valor y descarga el Markdown. Exporta las decisiones, vuelve a generar el informe y comprueba que `--apply-review` genera la misma copia. Cambia la cifra de la referencia y verifica que el programa solicite una nueva revisión. Conserva las muestras con información privada fuera de Git.
 

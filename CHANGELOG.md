@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 1.0.0 — En preparación
+
+- [Evaluación reproducible en español](EVALUACION.md) con 60 páginas ficticias, transcripciones, errores conocidos y comparación por versión. Los [resultados frente a Docling y maehr/pdf2md](COMPARACION.md) se pueden comprobar sin descargar modelos.
+- Revisión de Markdown existente en Mac y Linux. Se aceptan las marcas de página completa de maehr/pdf2md. `--check-paragraphs` busca posibles omisiones y traslados. `--fail-on` permite detener una entrega por pendientes sin resolver.
+- Comprobación de columnas numéricas con el PDF digital y realineación conservadora al convertir. El informe y el JSON indican posibles continuaciones de tablas entre páginas.
+- Lectura rápida de páginas digitales sencillas y protección ante cambios del PDF o de los archivos de salida durante la conversión.
+- Cronómetro opcional en el informe visual y [guía de actualización, límites y recuperación](COMPATIBILIDAD.md). Se conservan los formatos de colección y decisiones de 0.7.0.
+- Los filtros de pendientes del visor cuentan cada página una vez, por la prioridad más alta sin resolver, igual que el resumen y MCP.
+
 ## 0.7.0 — 22 de diciembre de 2026
 
 - [Servidor MCP local opcional](MCP.md) para consultar una carpeta de PDF desde un asistente. El modo de solo lectura permite usar una colección ya revisada.
