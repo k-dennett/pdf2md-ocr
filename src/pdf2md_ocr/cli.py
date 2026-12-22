@@ -444,6 +444,14 @@ def build_parser():
         "--reference", type=Path, metavar="MARKDOWN",
         help="Añade a --audit otra lectura por página. Útil para escaneos y tablas editables.",
     )
+    audit.add_argument(
+        "--visual-review", action="store_true",
+        help="Añade a --audit un informe HTML local para confirmar y corregir las lecturas.",
+    )
+    audit.add_argument(
+        "--apply-review", type=Path, metavar="JSON",
+        help="Aplica las decisiones exportadas a copias en reviewed/ e incluye el informe visual.",
+    )
     conversion.add_argument(
         "--force", action="store_true",
         help="Reinicia la conversión sin reutilizar bloques ni resultados de los formatos solicitados.",
@@ -471,6 +479,10 @@ def report_error(context, error, verbose):
 def run():
     parser = build_parser()
     args = parser.parse_args()
+    if args.apply_review:
+        args.visual_review = True
+    if args.visual_review and not args.audit:
+        parser.error("Usa --audit con la carpeta o el archivo Markdown que quieres revisar.")
     if args.reference and not args.audit:
         parser.error("--reference requiere --audit con el Markdown que quieres comprobar.")
     if args.audit and (args.doctor or args.list_models or args.download_model or args.force

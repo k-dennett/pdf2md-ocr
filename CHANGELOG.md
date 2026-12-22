@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.5.0 — En preparación
+
+- [Revisión visual sin conexión](README.md#revisión-visual-y-correcciones) con `--audit` y `--visual-review`. Permite filtrar avisos por gravedad, documento y página, ampliar el original y consultar ambas lecturas junto al recorte cuando se puede localizar el dato.
+- Indicador de confianza por página y motivo de la revisión. Los informes distinguen las discrepancias, la falta de datos comparables y las páginas en blanco o decorativas.
+- Confirmación y corrección manual con opción de reabrir cada aviso. Descarga una copia del Markdown desde el navegador o exporta las decisiones y usa `--apply-review` para aplicarlas a la colección. Si cambia la evidencia, el dato queda pendiente de revisión.
+
 ## 0.4.0 — 22 de diciembre de 2026
 
 - [Revisión de datos críticos](README.md#comprobar-datos-críticos) con `--audit` para un Markdown o una colección, incluidas las ediciones manuales. Usa el texto del PDF o una segunda lectura aportada con `--reference`.

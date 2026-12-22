@@ -13,11 +13,12 @@ from urllib.parse import quote
 
 import pypdfium2 as pdfium
 
+from .confidence import SEVERITY, confidence, notices
 from .critical import LABELS, compare_page, visible
 from .critical_tables import split_tables
 from .critical_types import Difference
 from .jobs import OUTPUT_DIRS, digest_path, selection_suffix
-from .reports import _write, load_review
+from .reports import PageReview, _write, load_review
 from .routing import _page_engine, _selected_pages
 
 
@@ -39,6 +40,8 @@ class AuditPage:
     cells: int = 0
     changes: list[Difference] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
+    warnings: list[tuple[str, str]] = field(default_factory=list)
+    reference: str = field(default="", repr=False)
 
 
 def _sections(path: Path, count: int) -> dict[int, str]:
@@ -66,7 +69,7 @@ def _sections(path: Path, count: int) -> dict[int, str]:
     return parts
 
 
-def _metadata(path: Path, pdf: Path) -> tuple[tuple[Path, bytes] | None, set[int]]:
+def _metadata(path: Path, pdf: Path) -> tuple[tuple[Path, bytes] | None, dict[int, PageReview]]:
     """Only use conversion metadata when it belongs to this PDF and format."""
     for parent in path.absolute().parents:
         if parent.name not in OUTPUT_DIRS.values():
@@ -82,12 +85,9 @@ def _metadata(path: Path, pdf: Path) -> tuple[tuple[Path, bytes] | None, set[int
             raise ValueError(f"La conversión de {path} no corresponde al PDF actual o quedó incompleta.")
         review = load_review(root, path.absolute())
         if review:
-            return (root.resolve(), key), {
-                p.number for p in review.pages if "backup" in p.issues
-                or any("recorte" in w for w in p.adjustments + p.warnings if "borde" not in w)
-            }
-        return (root.resolve(), key), set()
-    return None, set()
+            return (root.resolve(), key), {p.number: p for p in review.pages}
+        return (root.resolve(), key), {}
+    return None, {}
 
 
 def _pdf_reading(pdf, number):
@@ -104,7 +104,7 @@ def _pdf_reading(pdf, number):
 def audit_document(pdf, markdown, reference=None, ranges=None) -> list[AuditPage]:
     if reference and reference.samefile(markdown):
         raise ValueError("La referencia debe ser una lectura distinta del Markdown que se revisa.")
-    key, crops = _metadata(markdown, pdf)
+    key, metadata = _metadata(markdown, pdf)
     if reference:
         other_key, _ = _metadata(reference, pdf)
         if key and key == other_key:
@@ -121,7 +121,15 @@ def audit_document(pdf, markdown, reference=None, ranges=None) -> list[AuditPage
                 source, text = "reference", refs[n]
             else:
                 source, text = _pdf_reading(doc, n)
-            current = AuditPage(n, source, 0, n in crops)
+            current = AuditPage(n, source, 0, False, reference=text)
+            if review := metadata.get(n):
+                current.crop = "backup" in review.issues or any(
+                    "recorte" in w for w in review.adjustments + review.warnings if "borde" not in w
+                )
+                current.warnings = [
+                    (review.issues[i] if i < len(review.issues) else "other", message)
+                    for i, message in enumerate(review.warnings)
+                ]
             results.append(current)
             if source in {"pdf", "reference"}:
                 comp = compare_page(primary[n], text)
@@ -133,7 +141,10 @@ def audit_document(pdf, markdown, reference=None, ranges=None) -> list[AuditPage
                     else:
                         current.changes.append(item)
                 if not visible(primary[n]).strip():
-                    current.gaps.append("Markdown sin texto legible")
+                    if source == "pdf" and text.strip() == str(n):
+                        current.gaps.append("Solo se detectó el número de página en el original")
+                    else:
+                        current.gaps.append("Markdown sin texto legible")
             else:
                 body = visible(primary[n])
                 current.tables = split_tables(body)[1]
@@ -212,14 +223,20 @@ def _report(pdf, markdown, reference, report, pages, counts):
         "El texto del PDF permite revisar la exportación y puede compartir errores con el Markdown. "
         "Un cero en datos o celdas indica que no se contrastó ningún elemento de ese tipo. "
         "Revisa los recortes a mano.", "",
-        "| Página | Fuente | Datos | Celdas | Tablas editables | Avisos | Revisión manual |",
-        "|---:|---|---:|---:|---:|---:|---|",
+        "La confianza se refiere a los datos contrastados. La gravedad incluye las señales "
+        "de la conversión original cuando están disponibles. Los recuentos de avisos de datos "
+        "críticos se mantienen separados de las limitaciones de cobertura.", "",
+        "| Página | Fuente | Datos | Celdas | Tablas editables | Avisos | Confianza | Gravedad | Motivo y revisión manual |",
+        "|---:|---|---:|---:|---:|---:|---|---|---|",
     ])
     for p in pages:
-        gaps = (["Recorte de referencia"] if p.crop else []) + p.gaps
+        alerts = notices(p)
+        trust, reason = confidence(p, alerts)
+        level = SEVERITY[alerts[0].severity if alerts else 0]
+        notes = [reason] + [a.reason for a in alerts if a.code not in LABELS]
         lines.append(
             f"| {p.number} | {_SOURCES[p.source]} | {p.observations} | {p.cells} | {p.tables} "
-            f"| {len(p.changes)} | {_escape(' · '.join(gaps))} |"
+            f"| {len(p.changes)} | {trust} | {level} | {_escape(' '.join(notes))} |"
         )
     return "\n".join(lines) + "\n"
 
@@ -250,6 +267,24 @@ def run_audit(pdfs, input_dir, args):
     if index.resolve() in inputs or any(job[3].resolve() in inputs for job in jobs):
         print("El informe sobrescribiría una lectura. Elige otro --output.", file=sys.stderr)
         return 1
+    visual = None
+    if args.visual_review and jobs:
+        from .visual import VisualReview
+
+        try:
+            visual = VisualReview(args, folder)
+            protected = inputs | {p.resolve() for p in pdfs}
+            if args.apply_review:
+                protected.add(args.apply_review.resolve())
+            targets = [visual.path, index, *(j[3] for j in jobs)]
+            if args.apply_review:
+                targets.extend(visual.output / pdf.relative_to(input_dir).with_suffix(selection_suffix(args.pages))
+                               for pdf in pdfs)
+            if any(p.resolve() in protected for p in targets):
+                raise ValueError("La revisión sobrescribiría un archivo de entrada. Elige otro --output.")
+        except (OSError, ValueError) as exc:
+            print(f"No se pudo preparar la revisión visual. {exc}", file=sys.stderr)
+            return 1
 
     totals = Counter()
     rows = []
@@ -260,6 +295,9 @@ def run_audit(pdfs, input_dir, args):
             pages = audit_document(pdf, markdown, reference, args.pages)
             counts = _counts(pages)
             if not args.dry_run:
+                if visual:
+                    relative = pdf.relative_to(input_dir)
+                    visual.add(pdf, markdown, relative, pages, relative.with_suffix(selection_suffix(args.pages)))
                 _write(target, _report(pdf, markdown, reference, target, pages, counts))
             totals.update(counts)
             name = _escape(str(pdf.relative_to(input_dir)))
@@ -296,6 +334,9 @@ def run_audit(pdfs, input_dir, args):
         if failures:
             contents.extend(["", "## Archivos sin revisar", "", *failures])
         try:
+            if visual:
+                visual.write(failures)
+                contents[2:2] = ["[Abrir la revisión visual](index.html)", ""]
             _write(index, "\n".join(contents) + "\n")
             print(f"Resumen en {index}")
         except OSError as exc:

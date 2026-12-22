@@ -13,7 +13,7 @@ Desde la raíz del proyecto, puedes probar la interfaz y la detección de texto 
 ```sh
 python3.12 -m venv .venv-test
 source .venv-test/bin/activate
-python -m pip install 'rich>=15,<16' 'pypdfium2>=5,<6'
+python -m pip install 'rich>=15,<16' 'pypdfium2>=5,<6' 'Pillow>=10'
 python -m pip install --no-deps -e .
 python -m unittest discover -s tests -v
 pdf2md-ocr --input examples/sample.pdf --dry-run
@@ -34,6 +34,19 @@ Para añadir un caso, escribe dos lecturas ficticias de la misma página en [ben
 - **Errores sembrados.** En copias temporales cambiamos un artículo, una fecha, dos plazos y un porcentaje e intercambiamos cuatro celdas. Se detectaron los nueve cambios además de los cuatro avisos originales.
 
 Estas cifras describen la muestra. Para medir omisiones en toda la colección hace falta una transcripción independiente completa. El texto del propio PDF permite evaluar la exportación, pero puede compartir errores con el Markdown.
+
+## Probar la revisión visual
+
+Ejecuta `python -m unittest discover -s tests -p 'test_visual_review.py'`. Las pruebas comprueban la prioridad de los 38 casos conocidos, el tratamiento de páginas sin evidencia, los recortes, las correcciones y la conservación de las imágenes.
+
+Para probar el navegador, usa la [revisión visual](README.md#revisión-visual-y-correcciones) con una copia del ejemplo en la que hayas cambiado una cifra. Filtra por gravedad crítica, corrige el valor y descarga el Markdown. Exporta las decisiones, vuelve a generar el informe y comprueba que `--apply-review` genera la misma copia. Cambia la cifra de la referencia y verifica que el programa solicite una nueva revisión. Conserva las muestras con información privada fuera de Git.
+
+### Resultados de la prueba de 0.5.0
+
+- Los 29 cambios conocidos recibieron prioridad crítica. Los 15 controles quedaron sin avisos críticos.
+- En los 19 PDF de la prueba de 0.4.0 se revisaron 720 páginas en cada formato. Las cuatro discrepancias quedaron al principio de ambas listas con recortes de las cuatro zonas. En la versión con imágenes hubo otras 96 páginas con avisos importantes y 147 con avisos leves. Una página en la que solo se detectó su número quedó entre los avisos leves.
+- En ambos formatos hubo 37 páginas con confianza alta, 178 con media y 4 con baja. En 448 faltaron datos comparables y 53 eran páginas en blanco o decorativas. Estos niveles describen la evidencia disponible para los datos críticos de cada página.
+- En el navegador se corrigieron un número de resolución y dos fechas y se confirmó otra fecha que ya estaba bien. Las dos copias que se descargaron coincidieron con las que produjo la terminal. Al repetir el OCR de la página del número corregido y de la fecha confirmada se conservaron las dos decisiones.
 
 ## Verificar la conversión en un Mac
 

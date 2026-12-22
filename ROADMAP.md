@@ -2,7 +2,7 @@
 
 El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérdidas de contenido y facilitar la comprobación de los datos contra el original. Las primeras pruebas se centran en documentos en español, incluidos formularios, circulares y tablas.
 
-**Versión actual · 0.4.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
+**Versión publicada · 0.4.0. En preparación · 0.5.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
 
 ## 0.2.0 · Revisión y recuperación de contenido
 
@@ -42,11 +42,15 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 ## 0.5.0 · Revisión visual y correcciones
 
-- [ ] Indicar por página el grado de confianza y la gravedad de los avisos. Explicar qué se pudo contrastar y separar la falta de evidencia de un desacuerdo. Validar el orden de prioridad con errores conocidos.
-- [ ] Abrir un informe HTML local con el recorte original, las lecturas y el motivo de cada aviso. Filtrar pendientes por gravedad.
-- [ ] Confirmar o corregir el dato y conservar las decisiones al regenerar contenido que no cambió.
+- [x] Indicar por página el grado de confianza y la gravedad de los avisos. Explicar qué se pudo contrastar y separar la falta de evidencia de un desacuerdo. Validar el orden de prioridad con errores conocidos.
+- [x] Abrir un informe HTML local con el recorte original, las lecturas y el motivo de cada aviso. Filtrar pendientes por gravedad.
+- [x] Confirmar o corregir el dato y conservar las decisiones al regenerar contenido que no cambió.
 
 **Cómo comprobarlo.** Resolver un desacuerdo, repetir la conversión y comprobar que la corrección se mantiene. Si cambia la fuente, pedir una nueva revisión del fragmento afectado.
+
+[Cómo revisar y corregir](README.md#revisión-visual-y-correcciones) · [Pruebas de revisión visual](CONTRIBUTING.md#probar-la-revisión-visual)
+
+**Límites actuales.** Cuando la ubicación es ambigua, se muestra la página completa. Si cambia la imagen de la página original, se vuelven a comprobar sus decisiones. La confianza describe los datos comparables y no garantiza la transcripción completa.
 
 ## Próximas mejoras de conversión y evaluación
 

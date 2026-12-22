@@ -1,0 +1,152 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: light;
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ink: #142b43; --muted: #50657b; --blue: #1157b7; --line: #d8e0e9;
+  --sky: #edf5ff; --green: #126956; --paper: #fff; --pale: #f5f8fb;
+}
+[hidden], .symbols, .compact { display: none !important }
+body { margin: 0; color: var(--ink); height: 100dvh; display: flex; flex-direction: column; background: var(--paper) }
+button, input, textarea, select { color: inherit; font: inherit; min-width: 0 }
+button, select, input, textarea {
+  background: white; border: 1px solid #c5d0dd; border-radius: 7px; padding: 8px 10px
+}
+button, .row, header, .bar, .brand, .pager, .tabs, .tools, #pdf { display: flex; align-items: center; gap: 8px }
+button { cursor: pointer; justify-content: center; font-weight: 550; font-size: 13px }
+select { cursor: pointer; font-size: 13px; text-overflow: ellipsis }
+button:hover:not(:disabled), summary:hover { background-color: var(--sky); color: var(--blue) }
+button:disabled { opacity: .45; cursor: default }
+button.primary { background: var(--blue); color: white; border-color: var(--blue) }
+button.primary:hover:not(:disabled) { background: #073e88; color: white }
+:focus-visible { outline: 3px solid #2680ea; outline-offset: 2px }
+svg:not(.symbols) { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; flex: none }
+svg.left { transform: rotate(180deg) }
+h1, h2, p { margin: 0 }
+h2 { font-size: 20px; letter-spacing: -.45px; line-height: 1.25 }
+.spacer { flex: 1 }
+header { background: #102942; padding: 12px 22px; color: white; gap: 14px }
+.brand, h1, h2 { font-family: "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif }
+.brand { font-size: 18px; font-weight: 680; letter-spacing: -.5px; gap: 10px }
+.brand svg:not(.symbols) { width: 30px; height: 32px; stroke: none }
+header h1 { border-left: 1px solid #54728c; padding-left: 16px; font-weight: 500; font-size: 16px }
+#manage { background: transparent; border-color: #536d88; color: white }
+#manage:hover { background: #263f58 }
+#saved { padding: 0 6px; background: #334f6c; border-radius: 4px; min-width: 22px }
+#download { color: var(--ink); gap: 4px; padding-inline: 14px; border-color: white }
+#download svg { margin-right: 4px }
+#banner, #changed { background: #fff0ce; color: #754008; font-size: 13px; padding: 8px 16px }
+#changed { margin-top: 12px; border-radius: 6px }
+main { flex: 1; min-height: 0; display: flex }
+aside { display: flex; flex-direction: column; border-right: 1px solid var(--line); width: clamp(274px,22vw,334px); flex: none }
+.filters { padding: 20px 16px 12px }
+#total { margin-left: auto; font-size: 13px; color: var(--muted) }
+.tabs { background: #edf1f5; border-radius: 8px; padding: 3px; gap: 1px; margin: 17px 0 13px }
+.tabs button { background: transparent; border: 0; color: var(--muted); padding: 6px; flex: auto; font-size: 12px; border-radius: 6px }
+.tabs [aria-pressed=true] { background: white; color: var(--ink); box-shadow: 0 1px 4px #10294226 }
+#document { display: block; width: 100%; margin-bottom: 8px }
+#severity { flex: 1 }
+#page-number { width: 82px; font-size: 13px }
+#matches { color: var(--muted); font-size: 12px; line-height: 1.5; padding: 3px 18px 10px; border-bottom: 1px solid var(--line) }
+#queue { overflow: auto; flex: 1; scrollbar-width: thin }
+#queue button {
+  border: 0; border-bottom: 1px solid #e4e9ef; border-radius: 0; text-align: left;
+  display: grid; grid-template-columns: minmax(60px,1fr) auto; gap: 6px;
+  width: 100%; padding: 13px 16px 14px 20px; font-size: 14px
+}
+#queue button:focus-visible { outline-offset: -3px }
+#queue button[aria-current=true] { background: #e9f2ff; box-shadow: inset 4px 0 var(--blue) }
+#queue small { grid-column: 1/-1; color: var(--muted); font-size: 12px; font-weight: 460; text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+#queue .label { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: 1/-1; font-weight: 500 }
+.badge { font-weight: 600; font-size: 12px; line-height: 1.5; background: #eaf0f6; color: #3a5269; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 5px }
+.badge::before, #trust::before { content: ""; display: inline-block; height: 7px; width: 7px; border-radius: 50%; background: currentColor }
+[data-level="3"] { color: #a42a24; background: #ffebe8 }
+[data-level="2"] { color: #875001; background: #fff0ce }
+[data-level="1"] { color: #265789; background: #e5f0fb }
+[data-level="done"] { color: var(--green); background: #dcf4ea }
+#workspace { min-width: 0; display: flex; flex: 1; flex-direction: column }
+.bar { padding: 10px 18px; border-bottom: 1px solid var(--line); justify-content: space-between }
+#pdf { color: var(--ink); text-decoration: none; font-weight: 570; min-width: 0; padding: 5px 0 }
+#pdf:hover { color: var(--blue) }
+#pdf span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#pdf svg:last-of-type { width: 15px; color: var(--blue) }
+.pager { font-size: 13px; white-space: nowrap; gap: 10px; color: var(--muted); font-variant-numeric: tabular-nums }
+.pager button, .tools button, #close { padding: 6px; min-width: 31px; height: 31px }
+#panels { display: flex; flex: 1; min-height: 0 }
+.viewer { flex: 1; min-width: 0; position: relative; background: #dfe6ee }
+#viewport { overflow: auto; position: absolute; inset: 0; padding: 20px 20px 70px; overscroll-behavior: contain }
+#paper { margin: 0 auto; position: relative; box-shadow: 0 2px 7px #172c4233; background: white }
+#scan { width: 100%; display: block; cursor: zoom-in }
+#mark { position: absolute; background: #ffcd3161; outline: 2px solid #e2a300; outline-offset: 2px; border-radius: 1px; pointer-events: none }
+.tools { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; padding: 3px; border-radius: 9px; background: white; box-shadow: 0 1px 6px #203a5736; gap: 2px }
+.tools button { border: 0; font-size: 20px }
+#fit-page { font-size: 12px; padding: 0 10px; border-left: 1px solid var(--line); border-radius: 0 6px 6px 0 }
+#scale { min-width: 44px; text-align: center; font-size: 12px }
+#inspector { width: clamp(332px,29vw,460px); border-left: 1px solid var(--line); padding-bottom: 30px; overflow: auto; overscroll-behavior: contain }
+.evidence, .review { padding: 18px 21px }
+.evidence { background: var(--pale); border-bottom: 1px solid var(--line); padding-block: 14px }
+.evidence p, #why, #tip, dialog p { font-size: 13px; color: var(--muted); margin-top: 6px; overflow-wrap: anywhere }
+#trust { font-size: 14px; display: inline-flex; gap: 7px; align-items: center }
+#trust::before { border-radius: 2px; height: 12px; width: 5px; background: var(--tone) }
+#evidence, #use-ref { padding: 2px 0; color: var(--blue); font-size: 12px; background: transparent; border: 0 }
+#evidence:hover, #use-ref:hover { text-decoration: underline }
+#coverage { border-top: 1px solid var(--line); padding-top: 8px }
+#title { margin-top: 12px; font-size: 22px }
+#where { display: block; font-size: 13px; margin-top: 6px; overflow-wrap: anywhere }
+#crop { display: block; text-align: left; margin-top: 17px; padding: 0; border: 0; width: 100%; background: transparent }
+#crop span { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 13px }
+#crop svg { width: 15px }
+#detail { width: 100%; position: relative; overflow: hidden; border: 1px solid #bec8d4; border-radius: 6px }
+#detail img { position: absolute }
+#values { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border: 1px solid var(--line); border-radius: 8px; margin-top: 14px }
+#values div { padding: 11px; background: var(--pale); border-radius: 8px 0 0 8px }
+#values div + div { border-left: 1px solid var(--line); background: white; border-radius: 0 8px 8px 0 }
+#values span { color: var(--muted); font-size: 12px }
+#values b { display: block; font-weight: 620; margin-top: 3px; font-size: 18px; overflow-wrap: anywhere; line-height: 1.25 }
+#values b.absent { font-weight: 460; font-size: 14px; color: var(--muted) }
+details { margin-top: 11px; font-size: 13px }
+summary { cursor: pointer; font-weight: 550; color: var(--blue); padding: 8px 0 }
+.review .row button, dialog .row:not(:first-child) button { flex: 1 }
+#actions, #done-actions, #editor .row { margin-top: 14px }
+#find-row textarea { margin: 0; min-width: 0; flex: 1; resize: none }
+#editor #find { flex: none }
+#answer { padding: 11px; margin-top: 10px; color: var(--green); background: #e8f6f1; border-radius: 6px; overflow-wrap: anywhere }
+#answer p { white-space: pre-wrap }
+label { display: block; font-weight: 560; font-size: 13px; margin: 12px 0 4px }
+textarea { display: block; margin: 6px 0 0; width: 100%; font: 14px/1.45 ui-monospace, "SF Mono", Menlo, monospace; resize: vertical; tab-size: 2 }
+textarea[readonly] { font-size: 13px; background: var(--pale); font-weight: normal }
+textarea::selection { background: #ffe294; color: #142b43 }
+#chosen { margin-top: 8px; overflow-wrap: anywhere; font-size: 13px; color: var(--blue) }
+#error, #import-status { margin-top: 10px; font-size: 13px; color: #9f2f22 }
+#empty { display: grid; place-content: center; justify-items: center; flex: 1; gap: 14px; padding: 28px; text-align: center }
+dialog { color: var(--ink); border: 0; border-radius: 14px; padding: 25px; width: min(448px,92vw); box-shadow: 0 18px 60px #12273d42 }
+dialog::backdrop { background: #10294270 }
+dialog p { margin: 15px 0; font-size: 14px }
+#close { font-size: 20px; border: none }
+@media (max-width: 1060px) {
+  aside { display: none }
+  aside.open { display: flex; position: fixed; z-index: 10; inset: 0 auto 0 0; background: white; width: min(355px,100%); box-shadow: 0 0 0 100vw #10294282 }
+  .compact { display: flex !important }
+  #empty { display: flex; flex-direction: column; align-items: center; justify-content: center }
+}
+@media (max-width: 730px) {
+  header { padding: 10px; gap: 8px }
+  header h1, #download span, #manage svg, #pdf svg:first-child { display: none }
+  .brand { font-size: 15px; gap: 5px }
+  .brand svg:not(.symbols) { width: 21px }
+  header button { font-size: 12px; padding: 7px; gap: 4px }
+  #download { padding-inline: 8px }
+  .bar { padding: 8px 10px; flex-wrap: wrap; gap: 6px }
+  #pdf { order: 2; width: 100%; font-size: 13px }
+  #panels { display: block; overflow: auto }
+  .viewer { height: clamp(264px, 42dvh, 480px); border-bottom: 1px solid var(--line) }
+  #viewport { padding: 12px 12px 60px }
+  #inspector { width: 100%; overflow: visible; border: 0 }
+  .tools { bottom: 8px }
+  .evidence, .review { padding-inline: 16px }
+  #empty p { max-width: 90vw }
+}
+@media (max-width: 390px) {
+  .brand { font-size: 0 }
+  .brand svg:not(.symbols) { width: 27px }
+  #download svg { display: none }
+}

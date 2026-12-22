@@ -2,7 +2,7 @@
 
 Convierte PDF digitales, escaneados o mixtos a Markdown en un **Mac con Apple Silicon**. El programa elige cómo leer cada página y genera dos versiones del documento, una de texto y otra con imágenes. Si interrumpes una conversión, repite el comando para continuar desde el último bloque guardado. Los documentos se procesan en tu Mac.
 
-[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
+[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Revisión visual](#revisión-visual-y-correcciones) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
 
 ## Qué aporta frente a Docling
 
@@ -79,8 +79,9 @@ Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv
 
 <a name="actualizar-desde-la-versión-010"></a>
 <a name="actualizar-a-la-versión-030"></a>
+<a name="actualizar-a-la-versión-040"></a>
 
-### Actualizar a la versión 0.4.0
+### Actualizar a la versión 0.5.0
 
 En la carpeta con el código actualizado, activa el entorno y reinstala el programa. Si instalaste con uv, usa `uv pip install .` en lugar de la segunda línea.
 
@@ -90,7 +91,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Comprueba que aparezca `pdf2md-ocr 0.4.0`. Usa [`--audit`](#comprobar-datos-críticos) para revisar las conversiones existentes sin repetir el OCR. Antes de volver a convertir, añade `--dry-run --verbose` a tu comando habitual. El modo automático y la segunda lectura pueden volver a procesar archivos de versiones anteriores. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
+Comprueba que aparezca `pdf2md-ocr 0.5.0`. Usa [`--audit` con `--visual-review`](#revisión-visual-y-correcciones) para comprobar y corregir las conversiones existentes. Antes de volver a convertir, añade `--dry-run --verbose` a tu comando habitual. El modo automático y la segunda lectura pueden volver a procesar archivos de versiones anteriores. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
 
 ## Primera conversión
 
@@ -242,6 +243,41 @@ pdf2md-ocr --input examples/sample.pdf --audit output_markdown/text/sample.md \
 - Las tablas requieren dos versiones editables con encabezados y filas identificables. Si solo hay un recorte o faltan rótulos, consulta **Cobertura por página** y comprueba las cifras a mano. Una página sin referencia o sin datos reconocidos puede contener errores.
 
 Durante una conversión nueva, si dos métodos discrepan sobre un dato ya leído, el programa conserva la primera lectura y avisa del tipo de dato en la terminal y en `--quality-report`. Esta protección actúa cuando ya se está repitiendo la lectura de una página. Para contrastar todo el documento, usa `--audit`.
+
+### Revisión visual y correcciones
+
+Para ver el original y las lecturas lado a lado, añade `--visual-review` a la comprobación. Si tienes una segunda lectura, incluye también `--reference`.
+
+```sh
+pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
+  --visual-review --output revision
+```
+
+Abre **`revision/reports/critical/index.html`** en el navegador. Funciona sin conexión. Conserva la carpeta `pages/` junto al HTML. El informe contiene el texto y las imágenes de los documentos, así que guárdalo en un lugar privado.
+
+1. En **Pendientes**, elige **Crítica** para empezar por las discrepancias y posibles pérdidas de contenido. Filtra por documento o página. En **Todas** puedes revisar incluso páginas sin avisos.
+2. Comprueba el dato en el recorte. Si no se pudo localizar una zona única, amplía la página o pulsa el nombre del PDF. **Ver cobertura** indica qué se contrastó.
+3. Pulsa **Confirmar** para conservar el Markdown o **Corregir** para cambiarlo. Busca o selecciona el fragmento exacto, escribe el texto correcto y pulsa **Guardar corrección**. **Reabrir** permite deshacer esa decisión.
+4. **Descargar Markdown** guarda una copia del documento seleccionado. Si usaste `--pages`, incluye solo esas páginas. Para conservar el trabajo de toda la colección, elige **Decisiones → Exportar JSON** antes de cerrar.
+
+La **confianza** describe los datos que se pudieron comprobar. Una página con confianza alta aún puede contener errores. La **gravedad** indica qué conviene revisar primero.
+
+| Confianza | Qué se pudo comprobar |
+|---|---|
+| Alta | Los datos coinciden con otra lectura y no hay avisos. |
+| Media | Coinciden con el texto del propio PDF o quedan avisos de menor gravedad. |
+| Baja | Hay discrepancias o señales graves de pérdida de contenido. |
+| Sin contraste | Falta otra lectura o no se identificaron datos comparables. |
+| No aplica | La página está en blanco o solo tiene un fondo decorativo. |
+
+El navegador intenta recordar las decisiones en la misma ruta. Para recuperarlas en otro navegador, usa **Decisiones → Importar JSON**. Para generar las copias después de repetir una conversión, usa las mismas carpetas de entrada y la misma referencia, si la había.
+
+```sh
+pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
+  --apply-review decisiones.json --output revision
+```
+
+Encontrarás las copias en **`revision/reviewed/`**. El PDF y el Markdown de entrada se conservan intactos. Si cambia la página original o el fragmento comparado, el informe pide revisarlo de nuevo y omite la decisión anterior. Comprueba los avisos pendientes antes de usar las copias.
 
 ### Recuperar texto con un segundo modelo
 

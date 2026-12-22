@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Revisión visual · pdf2md-ocr</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="checks" viewBox="0 0 24 24"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zm0 11 2 2 4-5"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="m16 4 4 4L8 20H4v-4zM13 7l4 4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M10 5H4v15h15v-6M9 15 20 4m-8 0h8v8"/></symbol>
+  <symbol id="fit" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></symbol>
+</svg>
+<header>
+  <div class="brand"><svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true"><path fill="#74c5f4" d="M2 3h17l8 8v20H2z"/><path fill="#1b4e80" d="M19 3v8h8z"/><path fill="none" stroke="#102945" stroke-width="2.8" d="m8 18 5 5 9-10"/></svg>pdf2md-ocr</div>
+  <h1>Revisión visual</h1>
+  <span class="spacer"></span>
+  <button id="manage"><svg><use href="#checks"/></svg>Decisiones <span id="saved">0</span></button>
+  <button id="download"><svg><use href="#save"/></svg><span>Descargar </span>Markdown</button>
+</header>
+<div id="banner" role="status" hidden></div>
+<main>
+  <aside id="sidebar" aria-label="Páginas">
+    <div class="filters">
+      <div class="row"><h2>Páginas</h2><span id="total"></span><button id="hide-list" class="compact">Cerrar</button></div>
+      <div class="tabs" aria-label="Estado de la revisión">
+        <button data-filter="pending" aria-pressed="true">Pendientes</button>
+        <button data-filter="done">Revisadas</button><button data-filter="all">Todas</button>
+      </div>
+      <select id="document" aria-label="Documento"></select>
+      <div class="row">
+        <select id="severity" aria-label="Gravedad"><option value="">Toda gravedad</option></select>
+        <input id="page-number" aria-label="Número de página" type="search" inputmode="numeric" placeholder="Pág. n.º">
+      </div>
+    </div>
+    <div id="matches" aria-live="polite"></div>
+    <nav id="queue" aria-label="Resultados"></nav>
+  </aside>
+  <section id="workspace">
+    <div class="bar">
+      <button id="show-list" class="compact"><svg><use href="#list"/></svg>Páginas</button>
+      <a id="pdf" target="_blank" rel="noopener noreferrer" title="Abrir el PDF original"><svg><use href="#file"/></svg><span></span><svg><use href="#out"/></svg></a>
+      <div class="pager">
+        <button id="prev" aria-label="Página anterior de la lista"><svg class="left"><use href="#arrow"/></svg></button>
+        <b id="number"></b>
+        <button id="next" aria-label="Página siguiente de la lista"><svg><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+    <div id="panels">
+      <section class="viewer" aria-label="PDF original">
+        <div id="viewport" tabindex="0">
+          <div id="paper"><img id="scan" alt="Página original del PDF"><div id="mark" hidden></div></div>
+        </div>
+        <div class="tools">
+          <button id="minus" aria-label="Alejar">−</button><span id="scale"></span>
+          <button id="plus" aria-label="Acercar">+</button>
+          <button id="fit-page" aria-label="Ajustar página"><svg><use href="#fit"/></svg>Ajustar</button>
+        </div>
+      </section>
+      <section id="inspector" aria-label="Comprobar lecturas">
+        <div class="evidence">
+          <div class="row"><strong id="trust"></strong><span class="spacer"></span><button id="evidence" aria-expanded="false">Ver cobertura</button></div>
+          <p id="explain"></p><p id="coverage" hidden></p>
+        </div>
+        <div class="review">
+          <div class="row">
+            <span id="priority" class="badge"></span><span class="spacer"></span>
+            <div class="pager" id="switch">
+              <button id="back" aria-label="Aviso anterior"><svg class="left"><use href="#arrow"/></svg></button>
+              <span id="which"></span>
+              <button id="forward" aria-label="Aviso siguiente"><svg><use href="#arrow"/></svg></button>
+            </div>
+          </div>
+          <h2 id="title"></h2><p id="why"></p><strong id="where"></strong>
+          <div id="changed" role="status" hidden></div>
+          <button id="crop" title="Ampliar esta zona en el PDF">
+            <span>Recorte original <svg><use href="#fit"/></svg></span>
+            <div id="detail"><img alt="Recorte de la zona detectada" id="cut"></div>
+          </button>
+          <div id="values">
+            <div><span>Markdown</span><b id="primary"></b></div>
+            <div><span id="from"></span><b id="reference"></b></div>
+          </div>
+          <details id="readings">
+            <summary>Ver lecturas completas</summary>
+            <label>Markdown original<textarea id="original" readonly rows="7"></textarea></label>
+            <label id="other-label"><span id="other-name"></span><textarea id="other" readonly rows="6"></textarea></label>
+          </details>
+          <div id="answer" hidden><strong id="decision"></strong><p id="result"></p></div>
+          <div id="actions" class="row">
+            <button id="confirm"><svg><use href="#tick"/></svg>Confirmar</button>
+            <button id="correct" class="primary"><svg><use href="#edit"/></svg>Corregir</button>
+          </div>
+          <div id="done-actions" class="row" hidden>
+            <button id="undo">Reabrir</button><button id="continue" class="primary">Siguiente pendiente</button>
+          </div>
+          <form id="editor" hidden>
+            <div class="row" id="find-row">
+              <textarea rows="1" id="query" aria-label="Buscar en el Markdown" placeholder="Buscar en el Markdown"></textarea>
+              <button type="button" id="find">Buscar</button>
+            </div>
+            <label>Fragmento del Markdown
+              <textarea id="selection" rows="6" readonly></textarea>
+            </label>
+            <p id="tip">Busca el dato o selecciónalo en el texto original.</p>
+            <div id="chosen"></div>
+            <label>Texto corregido<textarea id="value" rows="2" required></textarea></label>
+            <button type="button" id="use-ref">Usar la referencia</button>
+            <div id="error" role="alert"></div>
+            <div class="row"><button id="cancel" type="button">Cancelar</button>
+              <button type="submit" class="primary">Guardar corrección</button></div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </section>
+  <section id="empty" hidden><h2>Sin páginas para este filtro</h2><p>Cambia de documento, gravedad o estado para continuar.</p><button id="reset">Ver todas las páginas</button></section>
+</main>
+<dialog id="decisions">
+  <div class="row"><h2>Decisiones de revisión</h2><span class="spacer"></span><button id="close" aria-label="Cerrar">×</button></div>
+  <p id="summary"></p>
+  <p id="storage"></p>
+  <p>Exporta una copia para conservar tus decisiones al cambiar de navegador o regenerar el informe. El archivo puede contener datos sensibles.</p>
+  <div class="row"><button id="import">Importar JSON</button><button id="export" class="primary">Exportar JSON</button></div>
+  <input type="file" id="upload" accept=".json" hidden>
+  <p id="import-status" role="status"></p>
+</dialog>
+<noscript>Activa JavaScript para revisar las lecturas. El informe funciona sin conexión.</noscript>
+<script type="application/json" id="review-data"><!-- DATA --></script>
+<script>/* SCRIPT */</script>
+</body>
+</html>

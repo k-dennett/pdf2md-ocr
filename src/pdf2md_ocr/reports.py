@@ -6,6 +6,7 @@ from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from pdf2md_ocr.confidence import SEVERITY, conversion_status
 from pdf2md_ocr.jobs import digest_path
 from pdf2md_ocr.progress import format_duration
 
@@ -121,15 +122,20 @@ class Review:
                 "El guion indica que no hay predicción del modelo visual. "
                 "Las imágenes corresponden a las incrustadas en esta versión.",
                 "",
-                "| Página del PDF | Modelo | Cuerpo | Encabezado y pie | Markdown | Imágenes | Tablas | Avisos | Método |",
-                "|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+                "Una señal grave de pérdida o discrepancia reduce la confianza. Para contrastar "
+                "los datos de cada página, revisa el Markdown con `--audit`. La gravedad corresponde "
+                "al aviso más urgente.",
+                "",
+                "| Página del PDF | Modelo | Cuerpo | Encabezado y pie | Markdown | Imágenes | Tablas | Avisos | Gravedad | Confianza | Método |",
+                "|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|",
             ]
         )
         for p in self.pages:
             predicted = p.predicted if p.predicted is not None else "—"
+            trust, level = conversion_status(p)
             lines.append(
                 f"| {p.number} | {predicted} | {p.body} | {p.margins} | {p.exported} "
-                f"| {p.images} | {p.tables} | {len(p.warnings)} | {p.method or self.model} |"
+                f"| {p.images} | {p.tables} | {len(p.warnings)} | {SEVERITY[level]} | {trust} | {p.method or self.model} |"
             )
         return "\n".join(lines) + "\n"
 

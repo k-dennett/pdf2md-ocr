@@ -1,6 +1,6 @@
 # pdf2md-ocr
 
-[Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [Critical data](#check-critical-data) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
+[Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [Critical data](#check-critical-data) · [Visual review](#visual-review-and-corrections) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
 
 Convert digital, scanned or mixed PDFs to Markdown on an **Apple Silicon Mac**. The program chooses how to read each page and produces two versions of the document, one with text and one with embedded images. If a conversion stops, repeat the command to resume from the last saved block. Your documents stay on your Mac. Terminal messages and reports are in Spanish.
 
@@ -77,7 +77,9 @@ pdf2md-ocr --list-models
 
 In a new terminal, return to the project folder and run `source .venv/bin/activate`.
 
-### Upgrade to 0.4.0
+<a name="upgrade-to-040"></a>
+
+### Upgrade to 0.5.0
 
 From the updated project folder, activate your environment and reinstall the package. If you used uv, replace the second line with `uv pip install .`.
 
@@ -87,7 +89,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Check for `pdf2md-ocr 0.4.0`. Use [`--audit`](#check-critical-data) to check existing conversions without repeating OCR. Add `--dry-run --verbose` to your usual command before converting again. Automatic mode and retries may reprocess outputs from earlier versions. If you edited the Markdown, choose a different folder with `--output` to compare the results.
+Check for `pdf2md-ocr 0.5.0`. Use [`--audit` with `--visual-review`](#visual-review-and-corrections) to review and correct existing conversions. Add `--dry-run --verbose` to your usual command before converting again. Automatic mode and retries may reprocess outputs from earlier versions. If you edited the Markdown, choose a different folder with `--output` to compare the results.
 
 ## First conversion
 
@@ -239,6 +241,41 @@ pdf2md-ocr --input examples/sample.pdf --audit output_markdown/text/sample.md \
 - Checking table cells requires two editable tables with identifiable headers and rows. If only a crop is available or labels are ambiguous, see **Cobertura por página** and check the values manually. Pages without a reference or any recognized data may still contain errors.
 
 During a new conversion, when two methods disagree about an existing critical value, the program keeps the first reading and flags the category in the terminal and in `--quality-report`. This protection applies to pages already selected for a retry. Use `--audit` to check the whole document.
+
+### Visual review and corrections
+
+Add `--visual-review` to see the original alongside both readings. Include `--reference` if you have a second reading.
+
+```sh
+pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
+  --visual-review --output review
+```
+
+Open **`review/reports/critical/index.html`** in your browser. It works offline. Keep the `pages/` folder beside the HTML file. Store the report privately as it contains document text and images.
+
+1. In **Pendientes** (pending), select **Crítica** to start with disagreements and possible content loss. Filter by document or page. **Todas** includes pages without warnings.
+2. Check the original crop. If the program could not identify a unique location, zoom in or click the PDF name. **Ver cobertura** shows what was checked.
+3. Choose **Confirmar** to keep the Markdown or **Corregir** to change it. Find or select the exact passage, enter the replacement and click **Guardar corrección**. Use **Reabrir** to undo a decision.
+4. **Descargar Markdown** saves a copy of the current document. If you used `--pages`, it includes only those pages. Save your work across all documents with **Decisiones → Exportar JSON** before closing.
+
+**Confidence** describes the evidence available for the values checked. Even a high-confidence page may contain errors. **Severity** tells you what to review first.
+
+| Confidence | Evidence |
+|---|---|
+| Alta (high) | Values agree with a second reading and there are no warnings. |
+| Media (medium) | Values agree with the PDF text layer or there are lower-priority warnings. |
+| Baja (low) | The readings disagree or there are serious signs of lost content. |
+| Sin contraste (unchecked) | A second reading is missing or no comparable values were found. |
+| No aplica (not applicable) | The page is blank or decorative. |
+
+The browser tries to remember decisions at the same report path. Choose **Decisiones → Importar JSON** to restore them in another browser. To regenerate copies after conversion, use the same input folders and reference, if any.
+
+```sh
+pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
+  --apply-review decisiones.json --output review
+```
+
+Find the copies under **`review/reviewed/`**. The original PDF and Markdown stay intact. If the source page or the passage being compared changes, the report flags it for another review and skips the previous decision. Check outstanding warnings before using the copies.
 
 ### Recover text with a second model
 
