@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## 0.7.0 — En preparación
+## 0.7.0 — 22 de diciembre de 2026
 
 - [Servidor MCP local opcional](MCP.md) para consultar una carpeta de PDF desde un asistente. El modo de solo lectura permite usar una colección ya revisada.
 - Búsqueda de citas, lectura por página, consulta de celdas y lista de pendientes por prioridad. Cada fragmento incluye su procedencia, confianza y avisos.
