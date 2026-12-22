@@ -1,4 +1,5 @@
 include README.en.md README.es.md CHANGELOG.md CONTRIBUTING.md ROADMAP.md
 include examples/sample.pdf examples/sample.png examples/sample.md
+include examples/locate.py EXPORT.md src/pdf2md_ocr/collection.schema.json
 include benchmarks/compare.py benchmarks/critical.py
 include src/pdf2md_ocr/web/*.html src/pdf2md_ocr/web/*.css src/pdf2md_ocr/web/*.js

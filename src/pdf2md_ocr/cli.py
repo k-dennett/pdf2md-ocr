@@ -445,6 +445,10 @@ def build_parser():
         help="Añade a --audit otra lectura por página. Útil para escaneos y tablas editables.",
     )
     audit.add_argument(
+        "--export-json", action="store_true",
+        help="Añade a --audit la procedencia de párrafos, tablas, celdas y figuras en collection.json.",
+    )
+    audit.add_argument(
         "--visual-review", action="store_true",
         help="Añade a --audit un informe HTML local para confirmar y corregir las lecturas.",
     )
@@ -481,7 +485,7 @@ def run():
     args = parser.parse_args()
     if args.apply_review:
         args.visual_review = True
-    if args.visual_review and not args.audit:
+    if (args.visual_review or args.export_json) and not args.audit:
         parser.error("Usa --audit con la carpeta o el archivo Markdown que quieres revisar.")
     if args.reference and not args.audit:
         parser.error("--reference requiere --audit con el Markdown que quieres comprobar.")

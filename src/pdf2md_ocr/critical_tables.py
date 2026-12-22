@@ -26,6 +26,8 @@ class _Table:
     headers: list[str]
     rows: list[list[str]]
     regular: bool
+    start: int
+    end: int
 
     @property
     def schema(self) -> tuple[str, ...]:
@@ -73,6 +75,7 @@ def _parse(markdown: str) -> tuple[str, list[_Table]]:
         if not headers or not width:
             prose.append(line)
             continue
+        start = i - 1
         i += 1
         rows = []
         while i < len(lines) and (row := _cells(lines[i])):
@@ -81,7 +84,7 @@ def _parse(markdown: str) -> tuple[str, list[_Table]]:
             rows.append(row)
             i += 1
         regular = width == len(headers) and all(len(row) == width for row in rows)
-        tables.append(_Table(len(tables) + 1, headers, rows, regular))
+        tables.append(_Table(len(tables) + 1, headers, rows, regular, start, i))
         prose.append("\n")
     return "".join(prose), tables
 

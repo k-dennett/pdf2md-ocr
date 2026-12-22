@@ -71,10 +71,12 @@ class VisualReview:
         if self.input and (applied or outdated) and not any(p["missing"] for p in document["pages"]):
             copy = self.output / destination
             _write(copy, corrected_markdown(document, applied))
+            document["copy"] = _link(copy, self.path)
             print(f"  Copia revisada en {copy}")
         self.applied.update(applied)
         self.outdated.extend(outdated)
         self.documents.append(document)
+        return document
 
     def write(self, failures):
         model = {

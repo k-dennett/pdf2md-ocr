@@ -2,7 +2,7 @@
 
 El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérdidas de contenido y facilitar la comprobación de los datos contra el original. Las primeras pruebas se centran en documentos en español, incluidos formularios, circulares y tablas.
 
-**Versión actual · 0.5.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
+**Versión publicada · 0.5.0. En preparación · 0.6.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
 
 ## 0.2.0 · Revisión y recuperación de contenido
 
@@ -60,10 +60,14 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 ## 0.6.0 · Procedencia y exportación
 
-- [ ] Vincular párrafos, tablas y figuras con el documento, la página y, cuando esté disponible, la zona del PDF.
-- [ ] Publicar un formato JSON documentado y un resumen de las revisiones de toda la colección.
+- [x] Vincular párrafos, tablas y figuras con el documento, la página y, cuando esté disponible, la zona del PDF.
+- [x] Publicar un formato JSON documentado y un resumen de las revisiones de toda la colección.
 
 **Cómo comprobarlo.** Localizar una cita y una celda de tabla en el PDF a partir de la exportación. Identificar los elementos cuya ubicación sea incierta.
+
+[Cómo consultar el JSON](EXPORT.md) · [Prueba con los 19 PDF](CONTRIBUTING.md#probar-la-trazabilidad)
+
+**Límites actuales.** Los escaneos sin texto digital conservan la referencia de página. Las tablas que se extienden por varias páginas se identifican por separado. Si solo se localizaron algunas celdas, consulta sus zonas individuales.
 
 ## 0.7.0 · Integración con asistentes
 

@@ -1,6 +1,6 @@
 # pdf2md-ocr
 
-[Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [Critical data](#check-critical-data) · [Visual review](#visual-review-and-corrections) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
+[Español](README.md) · [Install](#install) · [First conversion](#first-conversion) · [Select pages](#convert-a-folder-or-select-pages) · [Resume](#resume-a-conversion) · [Review the output](#review-the-output) · [Critical data](#check-critical-data) · [Visual review](#visual-review-and-corrections) · [Trace sources](#trace-quotes-tables-and-figures) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
 
 Convert digital, scanned or mixed PDFs to Markdown on an **Apple Silicon Mac**. The program chooses how to read each page and produces two versions of the document, one with text and one with embedded images. If a conversion stops, repeat the command to resume from the last saved block. Your documents stay on your Mac. Terminal messages and reports are in Spanish.
 
@@ -79,7 +79,9 @@ In a new terminal, return to the project folder and run `source .venv/bin/activa
 
 <a name="upgrade-to-040"></a>
 
-### Upgrade to 0.5.0
+<a name="upgrade-to-050"></a>
+
+### Upgrade to 0.6.0
 
 From the updated project folder, activate your environment and reinstall the package. If you used uv, replace the second line with `uv pip install .`.
 
@@ -89,7 +91,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Check for `pdf2md-ocr 0.5.0`. Use [`--audit` with `--visual-review`](#visual-review-and-corrections) to review and correct existing conversions. Add `--dry-run --verbose` to your usual command before converting again. Automatic mode and retries may reprocess outputs from earlier versions. If you edited the Markdown, choose a different folder with `--output` to compare the results.
+Check for `pdf2md-ocr 0.6.0`. Use [`--audit` with `--visual-review`](#visual-review-and-corrections) to review and correct existing conversions. Add `--dry-run --verbose` to your usual command before converting again. Automatic mode and retries may reprocess outputs from earlier versions. If you edited the Markdown, choose a different folder with `--output` to compare the results.
 
 ## First conversion
 
@@ -276,6 +278,21 @@ pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
 ```
 
 Find the copies under **`review/reviewed/`**. The original PDF and Markdown stay intact. If the source page or the passage being compared changes, the report flags it for another review and skips the previous decision. Check outstanding warnings before using the copies.
+
+### Trace quotes, tables and figures
+
+Add `--export-json` to an audit of existing Markdown. Multipage documents require a conversion with `--page-markers`.
+
+```sh
+pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
+  --export-json --output review
+```
+
+Open **`review/reports/critical/REVISIONES.md`** to see outstanding reviews by document and priority. Include `--apply-review decisiones.json` and the original reference, if any, to count saved decisions and export corrected text.
+
+In the same folder, **`collection.json`** links paragraphs, tables, cells and figures to their source document and physical page. Locations include a bounding box when supported by the evidence. Ambiguous matches retain the page link. Keep this file private as it contains document text.
+
+[Lookup examples and format guide in Spanish](EXPORT.md) · [JSON Schema](src/pdf2md_ocr/collection.schema.json)
 
 ### Recover text with a second model
 

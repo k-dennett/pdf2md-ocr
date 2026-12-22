@@ -251,7 +251,10 @@ def _file(path, relative, ranges):
 
 
 def run_audit(pdfs, input_dir, args):
+    from .collection import Collection
+
     folder = args.output / "reports" / "critical"
+    collection = Collection(folder, args.export_json)
     index = folder / "RESUMEN.md"
     jobs = []
     inputs = set()
@@ -264,7 +267,10 @@ def run_audit(pdfs, input_dir, args):
         target = folder / relative.with_suffix(selection_suffix(args.pages)).with_suffix(".critical.md")
         jobs.append((pdf, markdown, reference, target))
         inputs.update(path.resolve() for path in (markdown, reference) if path)
-    if index.resolve() in inputs or any(job[3].resolve() in inputs for job in jobs):
+    outputs = [index, collection.report, *(job[3] for job in jobs)]
+    if args.export_json:
+        outputs.append(collection.path)
+    if any(path.resolve() in inputs for path in outputs):
         print("El informe sobrescribiría una lectura. Elige otro --output.", file=sys.stderr)
         return 1
     visual = None
@@ -276,7 +282,7 @@ def run_audit(pdfs, input_dir, args):
             protected = inputs | {p.resolve() for p in pdfs}
             if args.apply_review:
                 protected.add(args.apply_review.resolve())
-            targets = [visual.path, index, *(j[3] for j in jobs)]
+            targets = [visual.path, *outputs]
             if args.apply_review:
                 targets.extend(visual.output / pdf.relative_to(input_dir).with_suffix(selection_suffix(args.pages))
                                for pdf in pdfs)
@@ -295,10 +301,12 @@ def run_audit(pdfs, input_dir, args):
             pages = audit_document(pdf, markdown, reference, args.pages)
             counts = _counts(pages)
             if not args.dry_run:
+                relative = pdf.relative_to(input_dir)
+                reviewed = None
                 if visual:
-                    relative = pdf.relative_to(input_dir)
-                    visual.add(pdf, markdown, relative, pages, relative.with_suffix(selection_suffix(args.pages)))
+                    reviewed = visual.add(pdf, markdown, relative, pages, relative.with_suffix(selection_suffix(args.pages)))
                 _write(target, _report(pdf, markdown, reference, target, pages, counts))
+                collection.add(pdf, relative, markdown, target, pages, visual, reviewed)
             totals.update(counts)
             name = _escape(str(pdf.relative_to(input_dir)))
             for p in pages:
@@ -316,6 +324,7 @@ def run_audit(pdfs, input_dir, args):
             alert = "aviso" if counts["changes"] == 1 else "avisos"
             print(f"{pdf} · {counts['pages']} {unit} · {counts['changes']} {alert}")
         except (OSError, ValueError, pdfium.PdfiumError) as exc:
+            collection.failed.append(pdf.relative_to(input_dir).as_posix())
             print(f"Error al revisar {pdf}. {exc}", file=sys.stderr)
             failures.append(f"- {_escape(str(pdf))} · {_escape(str(exc))}")
 
@@ -337,6 +346,8 @@ def run_audit(pdfs, input_dir, args):
             if visual:
                 visual.write(failures)
                 contents[2:2] = ["[Abrir la revisión visual](index.html)", ""]
+            collection.write(visual)
+            contents[2:2] = ["[Revisión de la colección](REVISIONES.md)", ""]
             _write(index, "\n".join(contents) + "\n")
             print(f"Resumen en {index}")
         except OSError as exc:

@@ -2,7 +2,7 @@
 
 Convierte PDF digitales, escaneados o mixtos a Markdown en un **Mac con Apple Silicon**. El programa elige cómo leer cada página y genera dos versiones del documento, una de texto y otra con imágenes. Si interrumpes una conversión, repite el comando para continuar desde el último bloque guardado. Los documentos se procesan en tu Mac.
 
-[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Revisión visual](#revisión-visual-y-correcciones) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
+[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Datos críticos](#comprobar-datos-críticos) · [Revisión visual](#revisión-visual-y-correcciones) · [Trazabilidad y JSON](EXPORT.md) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
 
 ## Qué aporta frente a Docling
 
@@ -80,8 +80,9 @@ Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv
 <a name="actualizar-desde-la-versión-010"></a>
 <a name="actualizar-a-la-versión-030"></a>
 <a name="actualizar-a-la-versión-040"></a>
+<a name="actualizar-a-la-versión-050"></a>
 
-### Actualizar a la versión 0.5.0
+### Actualizar a la versión 0.6.0
 
 En la carpeta con el código actualizado, activa el entorno y reinstala el programa. Si instalaste con uv, usa `uv pip install .` en lugar de la segunda línea.
 
@@ -91,7 +92,7 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Comprueba que aparezca `pdf2md-ocr 0.5.0`. Usa [`--audit` con `--visual-review`](#revisión-visual-y-correcciones) para comprobar y corregir las conversiones existentes. Antes de volver a convertir, añade `--dry-run --verbose` a tu comando habitual. El modo automático y la segunda lectura pueden volver a procesar archivos de versiones anteriores. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
+Comprueba que aparezca `pdf2md-ocr 0.6.0`. Usa [`--audit` con `--visual-review`](#revisión-visual-y-correcciones) para comprobar y corregir las conversiones existentes. Antes de volver a convertir, añade `--dry-run --verbose` a tu comando habitual. El modo automático y la segunda lectura pueden volver a procesar archivos de versiones anteriores. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
 
 ## Primera conversión
 
@@ -278,6 +279,21 @@ pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
 ```
 
 Encontrarás las copias en **`revision/reviewed/`**. El PDF y el Markdown de entrada se conservan intactos. Si cambia la página original o el fragmento comparado, el informe pide revisarlo de nuevo y omite la decisión anterior. Comprueba los avisos pendientes antes de usar las copias.
+
+### Localizar citas, tablas y figuras
+
+Añade `--export-json` a la revisión de tu colección. Para PDF con varias páginas usa una conversión con `--page-markers`. Puedes probarlo con los archivos que ya tienes.
+
+```sh
+pdf2md-ocr --input input_pdfs --audit output_markdown/with-images \
+  --export-json --output revision
+```
+
+Abre **`revision/reports/critical/REVISIONES.md`** para ver los pendientes por prioridad y documento. Para contar las decisiones del navegador y exportar el texto corregido, incluye `--apply-review decisiones.json` y la misma referencia que usaste al revisar.
+
+En la misma carpeta, **`collection.json`** vincula cada párrafo, tabla, celda y figura con su documento y página. Cuando se puede localizar el contenido, incluye su zona en el original. Los casos ambiguos conservan el enlace a la página. El JSON puede contener información privada.
+
+[Buscar una cita, recortar una celda y consultar el formato JSON](EXPORT.md)
 
 ### Recuperar texto con un segundo modelo
 

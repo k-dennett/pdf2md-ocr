@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.6.0 — En preparación
+
+- [Trazabilidad y exportación JSON](EXPORT.md) con `--audit` y `--export-json`. Cada párrafo, tabla, celda y figura conserva su documento y página. Las ubicaciones ambiguas se señalan para revisión.
+- [Ejemplo para localizar una cita o una celda](examples/locate.py) y guardar el recorte del PDF original.
+- Nuevo informe `REVISIONES.md` con pendientes por prioridad, confirmaciones, correcciones y decisiones que requieren otra revisión. Usa `--apply-review` para incluir las decisiones guardadas en el navegador.
+
 ## 0.5.0 — 22 de diciembre de 2026
 
 - [Revisión visual sin conexión](README.md#revisión-visual-y-correcciones) con `--audit` y `--visual-review`. Permite filtrar avisos por gravedad, documento y página, ampliar el original y consultar ambas lecturas junto al recorte cuando se puede localizar el dato.

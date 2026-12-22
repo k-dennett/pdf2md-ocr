@@ -13,7 +13,7 @@ Desde la raíz del proyecto, puedes probar la interfaz y la detección de texto 
 ```sh
 python3.12 -m venv .venv-test
 source .venv-test/bin/activate
-python -m pip install 'rich>=15,<16' 'pypdfium2>=5,<6' 'Pillow>=10'
+python -m pip install 'rich>=15,<16' 'pypdfium2>=5,<6' 'Pillow>=10' 'opencv-python-headless>=4.8' 'numpy>=1.26' jsonschema
 python -m pip install --no-deps -e .
 python -m unittest discover -s tests -v
 pdf2md-ocr --input examples/sample.pdf --dry-run
@@ -47,6 +47,18 @@ Para probar el navegador, usa la [revisión visual](README.md#revisión-visual-y
 - En los 19 PDF de la prueba de 0.4.0 se revisaron 720 páginas en cada formato. Las cuatro discrepancias quedaron al principio de ambas listas con recortes de las cuatro zonas. En la versión con imágenes hubo otras 96 páginas con avisos importantes y 147 con avisos leves. Una página en la que solo se detectó su número quedó entre los avisos leves.
 - En ambos formatos hubo 37 páginas con confianza alta, 178 con media y 4 con baja. En 448 faltaron datos comparables y 53 eran páginas en blanco o decorativas. Estos niveles describen la evidencia disponible para los datos críticos de cada página.
 - En el navegador se corrigieron un número de resolución y dos fechas y se confirmó otra fecha que ya estaba bien. Las dos copias que se descargaron coincidieron con las que produjo la terminal. Al repetir el OCR de la página del número corregido y de la fecha confirmada se conservaron las dos decisiones.
+
+## Probar la trazabilidad
+
+Con el entorno activo, instala `jsonschema` para validar el formato y ejecuta `python -m unittest discover -s tests -p 'test_collection.py'`. Sigue el [ejemplo de la ficha de ciencias](EXPORT.md#buscar-una-cita-y-una-celda). Comprueba que el recorte de la segunda fila de datos muestre 4,0 cm y que una marca de figura sin imagen conserve la página sin inventar coordenadas.
+
+### Resultados de la prueba de 0.6.0
+
+Se reutilizaron los Markdown de 0.3.0 y las referencias de 0.4.0. Se validaron los dos JSON contra el esquema y se comprobaron las rutas, el orden y los límites de las coordenadas en los 19 PDF y sus 720 páginas por formato. Las cifras miden cuántas zonas se localizaron. Solo se cotejó visualmente una muestra.
+
+- **Con imágenes y las cuatro decisiones de ejemplo de 0.5.0.** Se localizaron 10.972 de 13.667 párrafos, 1.278 de 2.091 celdas incluidos los encabezados y 269 de 275 figuras. Hubo 23 tablas con todas sus celdas con contenido localizadas, 64 con ubicación parcial y 9 con referencia solo a la página.
+- **Solo texto, sin decisiones.** Se localizaron 10.972 de 13.668 párrafos y las mismas celdas. Las 262 marcas de imagen conservaron la página. La diferencia de un párrafo se debe a una corrección que reunió un enlace partido.
+- **Revisión.** La versión con imágenes contó tres correcciones y una confirmación en cuatro páginas. Quedaron 243 páginas pendientes, ninguna con prioridad crítica. Se recuperaron desde el JSON una cita, una celda y una figura y se contrastaron los recortes con el original.
 
 ## Verificar la conversión en un Mac
 
