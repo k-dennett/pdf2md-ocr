@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## 0.3.0 — En preparación
+
+El modo automático elige cómo leer cada página. Consulta [cómo actualizar](README.md#actualizar-a-la-versión-030) antes de regenerar archivos que hayas editado.
+
+- El texto sencillo se extrae directamente. Docling analiza tablas y columnas con texto digital. Apple Vision lee escaneos y el modelo visual elegido interviene si hace falta. Las páginas en blanco conservan su número.
+- `--dry-run` muestra cuántas páginas se prevén por método. `--quality-report` indica cuál se usó en cada página.
+- `--pages 1,3,7-10` permite combinar páginas y rangos. Cada página aparece una vez y en el orden del PDF.
+- Para [reanudar una conversión](README.md#reanudar-una-conversión), repite el comando sin `--force`. Se guarda el avance cada ocho páginas seleccionadas. Ajusta la frecuencia con `--block-size`.
+- Las dos versiones de Markdown comparten la lectura. Si interrumpes la conversión, los archivos anteriores se conservan mientras se completa la selección.
+- Se conserva el texto reconocido dentro de figuras. Si el lector une contenido de dos páginas, el programa puede volver a leerlas por separado. El informe avisa cuando detecta importes separados de sus rótulos.
+
 ## 0.2.0 — 22 de diciembre de 2026
 
 Esta versión añade [revisión por página](README.md#revisar-el-resultado) y una segunda lectura opcional para recuperar texto. Si vienes de la 0.1.0, consulta [cómo actualizar](README.md#actualizar-desde-la-versión-010) antes de regenerar documentos.

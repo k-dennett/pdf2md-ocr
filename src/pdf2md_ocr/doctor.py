@@ -42,7 +42,7 @@ def run_doctor(model: str = DEFAULT_MODEL) -> int:
     report(python_ok, f"Python {platform.python_version()}{requirement}")
 
     missing = []
-    packages = ("docling", "docling-core", "pypdfium2", "mlx", "mlx-vlm", "rich", "huggingface-hub")
+    packages = ("docling", "docling-core", "pypdfium2", "ocrmac", "mlx", "mlx-vlm", "rich", "huggingface-hub")
     for package in packages:
         try:
             report(True, f"{package} {metadata.version(package)}")

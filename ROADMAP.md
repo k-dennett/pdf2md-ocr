@@ -2,7 +2,7 @@
 
 El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérdidas de contenido y facilitar la comprobación de los datos contra el original. Las primeras pruebas se centran en documentos en español, incluidos formularios, circulares y tablas.
 
-**Versión actual en el repositorio · 0.2.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
+**Versión en preparación · 0.3.0.** Las versiones siguientes indican prioridades propuestas. Los resultados de las pruebas pueden cambiar el orden. Consulta el [historial de cambios](CHANGELOG.md) para conocer las funciones disponibles.
 
 ## 0.2.0 · Revisión y recuperación de contenido
 
@@ -15,15 +15,17 @@ El objetivo es mantener colecciones de PDF en Markdown en un Mac, detectar pérd
 
 [Cómo revisar una conversión](README.md#revisar-el-resultado) · [Cómo probar los modelos](CONTRIBUTING.md#comparar-los-modelos)
 
-**Límites actuales.** El método se elige para todo el documento o rango. Al interrumpir un lote, se repite el documento pendiente desde el principio. Dos lecturas pueden discrepar sobre una cifra sin generar un aviso. Comprueba los datos críticos en el PDF.
-
 ## 0.3.0 · Lectura por página y reanudación
 
-- [ ] Distinguir texto sencillo, diseño complejo con texto aprovechable, escaneos y páginas en blanco. Evaluar Docling sin OCR y Apple Vision antes de recurrir a un modelo visual.
-- [ ] Mostrar en la vista previa cuántas páginas irían a cada método. Admitir páginas sueltas y rangos combinados.
-- [ ] Guardar avances por bloques y reanudar una conversión interrumpida. Compartir la lectura entre las dos versiones de Markdown.
+- [x] Distinguir texto sencillo, diseño complejo con texto aprovechable, escaneos y páginas en blanco. Evaluar Docling sin OCR y Apple Vision antes de recurrir a un modelo visual.
+- [x] Mostrar en la vista previa cuántas páginas irían a cada método. Admitir páginas sueltas y rangos combinados.
+- [x] Guardar avances por bloques y reanudar una conversión interrumpida. Compartir la lectura entre las dos versiones de Markdown.
 
 **Cómo comprobarlo.** Interrumpir un PDF mixto y reanudarlo. Verificar que cada página seleccionada aparezca una vez, en orden, y que los bloques completos se reutilicen. Comparar tiempo, memoria y errores de lectura con la versión 0.2.0.
+
+[Cómo se lee cada página](README.md#cómo-se-lee-cada-página) · [Cómo reanudar](README.md#reanudar-una-conversión) · [Cómo comparar versiones](CONTRIBUTING.md#comparar-versiones)
+
+**Límites actuales.** Al reanudar se vuelve a leer el bloque incompleto. Dos lecturas pueden discrepar sobre una cifra sin generar un aviso. Comprueba los datos críticos en el PDF.
 
 ## 0.4.0 · Discrepancias en datos críticos
 

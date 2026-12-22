@@ -1,8 +1,10 @@
 """Restore existing OCR section labels without filling gaps in a document."""
 
+import gc
 import unittest
+import weakref
 
-from pdf2md_ocr.outline import format_outline
+from pdf2md_ocr.outline import Outline, format_outline
 
 
 def section(label):
@@ -20,6 +22,43 @@ class OutlineTests(unittest.TestCase):
             8: page("H. PROCESO DE INGRESO", "h.1. Requisitos.", "h.2. Inscripción."),
             9: page("- i. PLAZOS DE SOLICITUD", "## I.1. Duración.", "i.2. Calendario."),
         }
+
+    def test_incremental_outline_remembers_positions_without_retaining_page_text(self):
+        references = []
+
+        class TrackedText(str):
+            def splitlines(self, keepends=False):
+                lines = [TrackedText(line) for line in super().splitlines(keepends)]
+                references.extend(weakref.ref(line) for line in lines)
+                return lines
+
+        outline = Outline()
+        for n, section_text in self.pages.items():
+            text = TrackedText(section_text)
+            references.append(weakref.ref(text))
+            outline.add(n, text)
+            del text
+        gc.collect()
+        self.assertTrue(all(ref() is None for ref in references))
+        outline.finish()
+        self.assertEqual(outline.apply(7, self.pages[7]), page("## g. INFORMACIÓN GENERAL"))
+        self.assertEqual(outline.apply(9, self.pages[9]).count("## "), 3)
+
+    def test_intervening_paragraphs_keep_the_sequence_but_a_page_gap_breaks_it(self):
+        outline = Outline()
+        outline.add(7, self.pages[7])
+        for n in range(8, 100):
+            outline.add(n, "Continúa el apartado.")
+        outline.add(100, self.pages[8])
+        outline.add(101, self.pages[9])
+        outline.add(102, self.pages[7])
+        outline.add(103, self.pages[8])
+        outline.add(105, self.pages[9])
+        outline.finish()
+        self.assertEqual(outline.apply(7, self.pages[7]), page("## g. INFORMACIÓN GENERAL"))
+        self.assertEqual(outline.apply(99, "Continúa el apartado."), "Continúa el apartado.")
+        self.assertEqual(outline.apply(102, self.pages[7]), self.pages[7])
+        self.assertEqual(outline.apply(105, self.pages[9]), self.pages[9])
 
     def test_preserves_text_pages_and_existing_headings(self):
         original = self.pages.copy()

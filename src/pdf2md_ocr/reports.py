@@ -23,6 +23,7 @@ class PageReview:
     issues: list[str] = field(default_factory=list)
     retry: str | None = None
     adjustments: list[str] = field(default_factory=list)
+    method: str | None = None
 
     def resolve(self, code: str) -> None:
         index = self.issues.index(code)
@@ -39,6 +40,7 @@ class Review:
     fallback_model: str | None = None
     reading_seconds: float | None = None
     retry_seconds: float | None = None
+    resumed_pages: int = 0
 
     def warnings(self) -> list[str]:
         return ([self.notice] if self.notice else []) + [
@@ -50,9 +52,13 @@ class Review:
         images = sum(p.images for p in self.pages)
         tables = sum(p.tables for p in self.pages)
         extra = ""
+        if self.resumed_pages == 1:
+            extra = " · 1 página reutilizada"
+        elif self.resumed_pages:
+            extra += f" · {self.resumed_pages} páginas reutilizadas"
         if self.fallback_model:
             retries = sum(p.retry is not None for p in self.pages)
-            extra = f" · {retries} {'segunda lectura' if retries == 1 else 'segundas lecturas'}"
+            extra += f" · {retries} {'segunda lectura' if retries == 1 else 'segundas lecturas'}"
         return (
             f"{pages} {'página' if pages == 1 else 'páginas'} · "
             f"{images} {'imagen' if images == 1 else 'imágenes'} · "
@@ -112,17 +118,18 @@ class Review:
                 "«Modelo», «Cuerpo» y «Encabezado y pie» corresponden a la lectura principal. "
                 "«Markdown», «Imágenes» y «Tablas» reflejan el resultado final. "
                 "El formato de las tablas también puede cambiar los recuentos. "
-                "El guion indica lectura sin OCR. Las imágenes corresponden a las incrustadas en esta versión.",
+                "El guion indica que no hay predicción del modelo visual. "
+                "Las imágenes corresponden a las incrustadas en esta versión.",
                 "",
-                "| Página del PDF | Modelo | Cuerpo | Encabezado y pie | Markdown | Imágenes | Tablas | Avisos |",
-                "|---:|---:|---:|---:|---:|---:|---:|---:|",
+                "| Página del PDF | Modelo | Cuerpo | Encabezado y pie | Markdown | Imágenes | Tablas | Avisos | Método |",
+                "|---:|---:|---:|---:|---:|---:|---:|---:|---|",
             ]
         )
         for p in self.pages:
             predicted = p.predicted if p.predicted is not None else "—"
             lines.append(
                 f"| {p.number} | {predicted} | {p.body} | {p.margins} | {p.exported} "
-                f"| {p.images} | {p.tables} | {len(p.warnings)} |"
+                f"| {p.images} | {p.tables} | {len(p.warnings)} | {p.method or self.model} |"
             )
         return "\n".join(lines) + "\n"
 
@@ -157,6 +164,8 @@ def _valid_review(review: Review) -> bool:
     """A damaged optional review must not interrupt a batch or imply a clean result."""
     if not review.pages or not isinstance(review.model, str):
         return False
+    if type(review.resumed_pages) is not int or not 0 <= review.resumed_pages <= len(review.pages):
+        return False
     for label in (review.notice, review.fallback_model):
         if label is not None and not isinstance(label, str):
             return False
@@ -172,6 +181,8 @@ def _valid_review(review: Review) -> bool:
         if page.predicted is not None and (type(page.predicted) is not int or page.predicted < 0):
             return False
         if page.retry is not None and not isinstance(page.retry, str):
+            return False
+        if page.method is not None and not isinstance(page.method, str):
             return False
         for messages in (page.warnings, page.issues, page.adjustments):
             if not isinstance(messages, list) or not all(isinstance(m, str) for m in messages):
@@ -191,6 +202,7 @@ def load_review(output: Path, destination: Path) -> Review | None:
             fallback_model=data.get("fallback_model"),
             reading_seconds=data.get("reading_seconds"),
             retry_seconds=data.get("retry_seconds"),
+            resumed_pages=data.get("resumed_pages", 0),
         )
         return review if _valid_review(review) else None
     except (FileNotFoundError, KeyError, TypeError, ValueError, OverflowError):

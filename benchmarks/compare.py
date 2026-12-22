@@ -11,7 +11,7 @@ import tempfile
 import unicodedata
 from pathlib import Path
 
-from pdf2md_ocr.models import MODELS, parse_model
+from pdf2md_ocr.models import DEFAULT_MODEL, MODELS, parse_model
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,11 +108,11 @@ def word_errors(expected, actual):
     return previous[-1]
 
 
-def measure(model, folder, output, *, include_margins=False):
+def measure(model, folder, output, *, mode="ocr", include_margins=False):
     process = subprocess.run(
         [
             "/usr/bin/time", "-l", str(Path(sys.executable).with_name("pdf2md-ocr")),
-            "--model", model, "--mode", "ocr", "--force",
+            "--model", model, "--mode", mode, "--force",
             "--input", str(folder), "--output", str(output),
             *(["--include-margins"] if include_margins else []),
         ],
@@ -141,13 +141,19 @@ def main():
     parser.add_argument("--runs", type=int, default=3, help="Número de rondas. Por defecto se hacen tres.")
     parser.add_argument("--model", action="append", type=parse_model, help="Elige un modelo. Puedes repetir esta opción.")
     parser.add_argument(
+        "--mode", choices=("auto", "ocr"), default="ocr",
+        help="Prueba la selección automática por página o fuerza el modelo visual (por defecto).",
+    )
+    parser.add_argument(
         "--include-margins", action="store_true",
         help="Incluye los encabezados y pies reconocidos para comparar con la página completa.",
     )
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("Indica al menos una ronda.")
-    models = list(dict.fromkeys(args.model or MODELS))
+    models = list(dict.fromkeys(args.model or ([DEFAULT_MODEL] if args.mode == "auto" else MODELS)))
+    if args.mode == "auto":
+        print("Modo automático. El modelo visual solo se usa si hace falta.", flush=True)
     results = {key: [] for key in models}
     words = sum(len(tokens(text)) for text in REFERENCES.values())
     if args.include_margins:
@@ -162,7 +168,7 @@ def main():
             offset = i % len(models)
             for key in models[offset:] + models[:offset]:
                 results[key].append(
-                    measure(key, inputs, Path(temp) / key, include_margins=args.include_margins)
+                    measure(key, inputs, Path(temp) / key, mode=args.mode, include_margins=args.include_margins)
                 )
 
     for model, runs in results.items():

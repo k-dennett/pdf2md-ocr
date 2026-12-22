@@ -159,10 +159,17 @@ class CliTests(unittest.TestCase):
         self.load.assert_not_called()
 
     def test_invalid_page_ranges_are_rejected_before_loading(self):
-        for value in ("0-1", "2-1", "1-", "a-b"):
+        for value in ("0-1", "2-1", "1-", "a-b", "1,", ",2", "1,,3", "3-5,0", "9" * 30):
             with self.subTest(value=value):
                 self.assertEqual(self.invoke("--pages", value), 2)
         self.load.assert_not_called()
+
+    def test_invalid_block_size_is_rejected_before_loading(self):
+        for value in ("0", "-2", "1.5", "9" * 30):
+            with self.subTest(value=value):
+                self.assertEqual(self.invoke("--block-size", value), 2)
+        self.load.assert_not_called()
+        self.assertFalse(self.output.exists())
 
     def test_missing_input_is_an_error(self):
         self.assertEqual(self.invoke(source=self.source / "missing.pdf"), 2)

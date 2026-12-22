@@ -34,6 +34,7 @@ class Progress:
         self.started_at = monotonic()
         self.processing_started_at = None
         self.phase = "Preparando PDF"
+        self.block = None
         self.last_update = (self.started_at, self.phase)
         self.console = Console(file=sys.stdout, markup=False, highlight=False)
         self.pages = PageProgress(
@@ -66,9 +67,21 @@ class Progress:
         idle = int(now - self.last_update[0])
         if idle >= 30:
             status.append(f" · {idle} s sin cambios", style="dim")
-        if not self.pages.tasks[0].visible:
-            return status
-        return Group(status, self.pages.get_renderable())
+        lines = [Text(self.block, style="cyan")] if self.block else []
+        lines.append(status)
+        if self.pages.tasks[0].visible:
+            lines.append(self.pages.get_renderable())
+        return Group(*lines)
+
+    def start_block(self, label, detail):
+        """Keep the overall position visible while Docling reports a subrange."""
+        self.hide_pages()
+        self.block = label
+        self.update(detail if self.live is not None else f"{label} · {detail}")
+
+    def finish_blocks(self):
+        self.block = None
+        self.hide_pages()
 
     def report_wait(self):
         while not self.finished.wait(30):

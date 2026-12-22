@@ -44,6 +44,15 @@ def _simple_page(page) -> bool:
             left, _, right, _ = item.get_bounds()
             baseline = round(matrix.f)
             rows[baseline].append((left, right))
+        elif item.type == raw.FPDF_PAGEOBJ_PATH:
+            # Tolerate a horizontal rule in the header or footer, not a
+            # grid or artwork in the body of an otherwise digital page.
+            left, bottom, right, top = item.get_bounds()
+            if not (
+                right - left >= width * 0.5 and top - bottom <= height * 0.01
+                and (top < height * 0.1 or bottom > height * 0.9)
+            ):
+                return False
         else:
             # Table rules, vector graphics and nested forms need layout analysis.
             return False

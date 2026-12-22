@@ -42,8 +42,9 @@ class RenderedDocument:
     headings: dict[int, tuple[str, str]] = field(default_factory=dict)
     # Needed only to verify a recovery. Source text stays out of the report.
     omitted_margins: dict[int, list[str]] = field(default_factory=dict)
+    joined_pages: set[int] = field(default_factory=set)
 
-    def format_ocr(self) -> None:
+    def format_ocr(self, *, defer_structure=False) -> None:
         """Apply presentation changes after comparing the two unformatted readings."""
         if self.sections is None:
             return
@@ -53,7 +54,7 @@ class RenderedDocument:
         for page in self.pages:
             n = page.number
             original = self.recovered.get(n, self.sections.get(n, "")).strip("\n")
-            text = format_lists(original, previous=previous if last == n - 1 else "")
+            text = original if defer_structure else format_lists(original, previous=previous if last == n - 1 else "")
             previous, last = original, n
             if text != original:
                 page.adjustments.append("Viñetas y niveles de lista")
@@ -78,7 +79,7 @@ class RenderedDocument:
                     page.adjustments.append("Título recuperado con una lectura de la zona omitida")
                 text = updated
             sections[n] = text
-        formatted = format_outline(sections)
+        formatted = sections if defer_structure else format_outline(sections)
         for page in self.pages:
             n = page.number
             if formatted[n] != sections[n]:
@@ -279,7 +280,8 @@ def _check_pages(result):
 
 
 def render_document(
-    result, image_mode, *, images, markers, token_limit, include_margins=False, for_retry=False
+    result, image_mode, *, images, markers, token_limit, include_margins=False, for_retry=False,
+    structured=False,
 ):
     """Render once, retaining unlocated items that page_no filtering would drop."""
     _check_pages(result)
@@ -287,7 +289,7 @@ def render_document(
     predictions = {p.page_no: p.predictions.vlm_response for p in result.pages}
     backups = {}
     expanded = set()
-    ocr = token_limit is not None or for_retry
+    ocr = token_limit is not None or for_retry or structured
     if images:
         doc, backups = prepare_images(doc, predictions, check_columns=ocr, expanded=expanded)
     content, unlocated = _page_content(doc, ocr)
@@ -298,6 +300,10 @@ def render_document(
     # Docling humanizes model predictions such as <bar_chart> into visible text.
     # Suppress only those classifications, keeping descriptions and captions.
     options = {"image_mode": image_mode, "include_picture_classification": False}
+    if structured:
+        # The layout model can place a diagram's labels, or even an entire
+        # scanned page's OCR text, inside a picture instead of the page body.
+        options["traverse_pictures"] = True
     if include_margins:
         from docling_core.types.doc.document import ContentLayer
 
@@ -368,6 +374,14 @@ def render_document(
     rendered = RenderedDocument(
         original, pages, by_page, scan_only=scan_only, expanded=expanded, backups=backups,
     )
+    if structured and len(pages) > 1:
+        # Some paragraphs are joined across sheets before Markdown export,
+        # even when both sheets have other text and valid page separators.
+        for item in doc.texts:
+            if item.prov and len(item.prov) > 1:
+                numbers = {origin.page_no for origin in item.prov}
+                if len(numbers) > 1:
+                    rendered.joined_pages.update(numbers)
     if for_retry:
         for n, source in content.items():
             if len(source.pictures) == 1:

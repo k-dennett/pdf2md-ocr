@@ -28,11 +28,47 @@ Con el entorno completo, ejecuta `HF_HUB_OFFLINE=1 python -m unittest discover -
 
 ```sh
 pdf2md-ocr --doctor
-pdf2md-ocr --input examples/sample.pdf --output output_markdown/prueba
-pdf2md-ocr --input examples/sample.pdf --output output_markdown/prueba --verbose
+pdf2md-ocr --input examples/sample.pdf --mode ocr --output output_markdown/prueba
+pdf2md-ocr --input examples/sample.pdf --mode ocr --output output_markdown/prueba --verbose
 ```
 
 Compara `output_markdown/prueba/text/sample.md` con [el resultado de referencia](examples/sample.md). Comprueba las tres mediciones y la imagen incrustada en la otra versión. Al repetir el comando debe haber cero archivos pendientes.
+
+## Comparar versiones
+
+Para comprobar la reanudación, elige un PDF de al menos diez páginas que combine texto digital y escaneos. En una carpeta nueva, interrumpe con Ctrl+C mientras se procesa el tercer bloque.
+
+```sh
+pdf2md-ocr --input informe.pdf --output prueba-03 --pages 1,3,6-10 \
+  --block-size 2 --page-markers --quality-report --model granite-docling
+```
+
+Repite con `--dry-run` y comprueba que se reutilizarían cuatro páginas. Vuelve a ejecutar el comando original. En ambos Markdown deben aparecer, una sola vez y en este orden, las páginas 1, 3, 6, 7, 8, 9 y 10. Los informes deben identificar el método de cada página y las cuatro reutilizadas. Comprueba que una nueva ejecución omita ambas salidas.
+
+Para medir el tiempo, la memoria y los errores de lectura, instala cada versión en su propio entorno. Descarga Granite Docling y completa la [primera conversión](README.md#primera-conversión) en la 0.3.0 para preparar los modelos de diseño. Ejecuta el siguiente comando en ambos entornos usando **el programa de prueba de la versión 0.3.0** y el ejecutable instalado de cada versión.
+
+```sh
+python benchmarks/compare.py --mode auto --model granite-docling --include-margins --runs 1
+```
+
+Para contrastar una colección, cronometra el mismo comando de conversión con `/usr/bin/time -l` y una salida nueva por versión. Mantén las opciones y los PDF constantes. Un aviso indica qué revisar. Para medir errores hace falta una transcripción de referencia.
+
+### Resultados de la prueba de 0.3.0
+
+En un M4 con 16 GB ejecutamos una ronda por versión con los modelos ya descargados. Usamos las tres referencias en español, incluimos los márgenes y seleccionamos Granite Docling como modelo visual. Los tiempos incluyen el arranque y la generación de ambos formatos.
+
+| Versión en modo automático | Tiempo | Pico de memoria | Ficha | Carta | Comprobante | Diferencias totales |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.2.0 | 21,81 s | 3,02 GB | 0 | 0 | 1 | 1 de 316 |
+| 0.3.0 | 62,07 s | 4,35 GB | 0 | 1 | 1 | 2 de 316 |
+
+En esta muestra pequeña iniciar varios motores resultó más lento. En la carta se perdió una tilde. En el comprobante, la primera lectura agrupó los importes en una columna separada de los rótulos. El programa volvió a leer la página con Granite y señaló las filas para revisión.
+
+También probamos una colección local de **19 PDF y 720 páginas** con `--page-markers --include-margins --quality-report --model granite-docling`. El programa extrajo 144 páginas directamente, analizó 445 con Docling sin OCR, leyó 78 con Apple Vision y distinguió 43 en blanco y 10 fondos decorativos.
+
+Interrumpimos un documento mixto de 372 páginas después de las primeras 16. Al reanudar se reutilizaron los dos bloques y se retomó la lectura en la página 17. Los marcadores y las filas de los informes coincidieron con la numeración física en los 38 archivos de salida. Se verificaron 275 imágenes incrustadas. Al repetir el comando quedaron cero PDF pendientes.
+
+La conversión completa sumó 14 min 47 s entre ambas ejecuciones, con un pico de 4,63 GB. El tiempo varía con la carga del Mac. Quedaron avisos en 165 páginas de 15 PDF. Esta colección carece de transcripción de referencia, así que esos avisos no permiten calcular una tasa de error.
 
 ## Comparar los modelos
 

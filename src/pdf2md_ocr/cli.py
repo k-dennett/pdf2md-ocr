@@ -5,19 +5,21 @@ import platform
 import re
 import sys
 import traceback
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 from importlib.metadata import PackageNotFoundError, version
 from io import StringIO
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 from time import monotonic
 
 from pdf2md_ocr import models
+from pdf2md_ocr.assembly import Assembly
 from pdf2md_ocr.fallback import apply_retry, needs_retry
 from pdf2md_ocr.headings import recover_headings
 from pdf2md_ocr.images import generate_picture_images
-from pdf2md_ocr.jobs import OUTPUT_DIRS, plan_job, record_digest
+from pdf2md_ocr.jobs import OUTPUT_DIRS, method_name, plan_job, record_digest
 from pdf2md_ocr.native import create_native_converter
+from pdf2md_ocr.pipeline import checkpoints, describe, iter_blocks, preview, weak_reading
 from pdf2md_ocr.progress import Progress
 from pdf2md_ocr.reports import Review, load_review, report_path, save_review, write_report
 from pdf2md_ocr.review import render_document
@@ -53,6 +55,10 @@ def load_converter(include_images, model, *, stop_loops=False):
 def create_converter(include_images, model, *, stop_loops=False):
     if model == "native":
         return create_native_converter(include_images)
+    if model in {"vision", "layout"}:
+        from pdf2md_ocr.standard import create_standard_converter
+
+        return create_standard_converter(include_images, model)
 
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import VlmPipelineOptions
@@ -75,7 +81,7 @@ def create_converter(include_images, model, *, stop_loops=False):
     return converter
 
 
-def render_output(result, output_format, args, token_limit, *, for_retry=False):
+def render_output(result, output_format, args, token_limit, *, for_retry=False, structured=False):
     from docling_core.types.doc import ImageRefMode
 
     image_mode = (
@@ -84,7 +90,7 @@ def render_output(result, output_format, args, token_limit, *, for_retry=False):
     return render_document(
         result, image_mode, images=output_format == "images",
         markers=args.page_markers, token_limit=token_limit,
-        include_margins=args.include_margins, for_retry=for_retry,
+        include_margins=args.include_margins, for_retry=for_retry, structured=structured,
     )
 
 
@@ -112,12 +118,19 @@ def retry_page(converter, number, targets, documents, job, args):
             retry_failed(page, "Falló la revisión de la segunda lectura.")
 
 
-def retry_pages(documents, job, args, converters, progress) -> float | None:
+def retry_pages(documents, job, args, converters, progress, engine) -> float | None:
     targets = {}
+    # If the first method produced nothing usable, let the hybrid pipeline
+    # try the next method before asking the optional model for a comparison.
+    escalate = set()
+    if engine in {"layout", "vision"}:
+        for pages in zip(*(doc.pages for doc in documents.values()), strict=True):
+            if all(weak_reading(page) for page in pages):
+                escalate.add(pages[0].number)
     for fmt, doc in documents.items():
         if doc.sections is not None:
             for page in doc.pages:
-                if needs_retry(page, expanded=page.number in doc.expanded):
+                if page.number not in escalate and needs_retry(page, expanded=page.number in doc.expanded):
                     targets.setdefault(page.number, []).append((fmt, page))
     if not targets:
         return None
@@ -125,7 +138,8 @@ def retry_pages(documents, job, args, converters, progress) -> float | None:
     start = monotonic()
     # The primary pages have already been rendered. Keep only one MLX
     # converter resident, even when processing a batch with both formats.
-    del converters[job.engine]
+    for key in models.MODELS:
+        converters.pop(key, None)
     gc.collect()
     model = method_name(args.fallback_model)
     progress.hide_pages()
@@ -156,28 +170,133 @@ def retry_pages(documents, job, args, converters, progress) -> float | None:
     return monotonic() - start
 
 
-def export_markdown(doc, output_format, job, args, started_at, reading_seconds, retry_seconds):
-    if job.engine != "native":
-        doc.format_ocr()
-    markdown = doc.markdown(args.page_markers)
-    destination = job.destinations[output_format]
+class ConverterError(RuntimeError):
+    """Stop a batch when its required model cannot be loaded."""
+
+
+def convert_job(job, args, converters, images_needed, model, progress):
+    reading_seconds = 0.0
+    retry_seconds = None
+    resumed = 0
+
+    def read(engine, span):
+        nonlocal reading_seconds, retry_seconds
+        start = monotonic()
+        if engine not in converters:
+            progress.update(f"Preparando {method_name(engine)}")
+            options = {}
+            if args.fallback_model and engine in {"granite_docling", "smoldocling"}:
+                options["stop_loops"] = True
+            try:
+                converters[engine] = load_converter(engine in images_needed, engine, **options)
+            except Exception as exc:
+                if engine in models.MODELS:
+                    # Preserve the original import failure (for example, unavailable Metal).
+                    report_error(f"Error al iniciar {method_name(engine)}", exc, args.verbose)
+                    raise ConverterError(models.MODELS[engine].cli_name) from exc
+                raise
+        converter = converters[engine]
+        options = {"page_range": span} if span else {}
+        result = converter.convert(job.pdf, progress_callback=progress.on_event, **options)
+        reading_seconds += monotonic() - start
+        if result.status != "success":
+            details = ", ".join(error.error_message for error in result.errors)
+            raise RuntimeError(f"{result.status.value} {details}".strip())
+        if engine == "native" and not any(item.text.strip() for item in result.document.texts):
+            raise RuntimeError("No se extrajo texto del PDF. Vuelve a intentarlo con --mode ocr.")
+        visual = engine in models.MODELS
+        token_limit = token_budget(converter) if visual else None
+        structured = engine in {"layout", "vision"}
+        fallback = args.fallback_model if visual or structured else None
+        documents = {
+            fmt: render_output(
+                result, fmt, args, token_limit, for_retry=bool(fallback), structured=structured,
+            )
+            for fmt in job.destinations
+        }
+        if visual:
+            recover_headings(result.document, documents, converter, progress)
+        del result, converter
+        if fallback:
+            duration = retry_pages(documents, job, args, converters, progress, engine)
+            if duration is not None:
+                retry_seconds = (retry_seconds or 0) + duration
+        for doc in documents.values():
+            if engine != "native":
+                doc.format_ocr(defer_structure=bool(job.plan))
+            for page in doc.pages:
+                page.method = method_name(engine)
+        return documents
+
+    # Stream completed blocks into private temporary files. A partial conversion
+    # never replaces the previous Markdown, even on an interrupted second reading.
+    with checkpoints(job, args.output) as cache, TemporaryDirectory(dir=args.output) as tmp:
+        if args.force:
+            cache.clear()
+            # A forced refresh may be interrupted even if an older result
+            # still matches the input. Leave its Markdown readable but pending.
+            for destination in job.destinations.values():
+                if destination.is_file():
+                    record_digest(args.output, destination, "")
+        with ExitStack() as stack:
+            outputs = {
+                fmt: Assembly(stack.enter_context(TemporaryFile(dir=tmp)), args.page_markers)
+                for fmt in job.destinations
+            }
+            for documents, reused in iter_blocks(job, args, cache, read, model, progress):
+                resumed += reused
+                for fmt, doc in documents.items():
+                    if job.plan:
+                        outputs[fmt].add(doc)
+                    else:
+                        # An uninspectable PDF has only one full export and may
+                        # contain items with no reliable page assignment.
+                        outputs[fmt].pages = doc.pages
+                        if doc.notice:
+                            outputs[fmt].notices.append(doc.notice)
+                        (Path(tmp) / fmt).write_text(doc.markdown(args.page_markers), encoding="utf-8")
+            if job.plan:
+                expected = [n for n, _ in job.plan]
+                for fmt, output in outputs.items():
+                    if [p.number for p in output.pages] != expected:
+                        raise ValueError("La conversión no contiene todas las páginas en orden.")
+                    output.write(Path(tmp) / fmt)
+        warnings = []
+        for fmt, destination in job.destinations.items():
+            review = publish(
+                job, args, outputs[fmt], Path(tmp) / fmt, destination, progress, cache,
+                reading_seconds, retry_seconds, resumed,
+            )
+            warnings.extend(review.warnings())
+    return warnings
+
+
+def publish(job, args, output, source, destination, progress, cache, reading_seconds, retry_seconds, resumed):
+    """Install a complete Markdown and only then mark its review as current."""
+    fmt = source.name
+    progress.update("Guardando Markdown " + ("solo texto" if fmt == "text" else "con imágenes"))
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=destination.parent) as temp_dir:
-        temp_file = Path(temp_dir) / destination.name
-        temp_file.write_text(markdown, encoding="utf-8")
-        fallback = args.fallback_model if job.engine != "native" else None
-        review = Review(
-            method_name(job.engine), monotonic() - started_at, doc.pages, doc.notice,
-            method_name(fallback) if fallback else None,
-            reading_seconds=reading_seconds, retry_seconds=retry_seconds,
-        )
-        # An interruption between the two replacements must not leave a new
-        # document marked as the result of a previous model or input.
-        record_digest(args.output, destination, "")
-        temp_file.replace(destination)
-        save_review(args.output, destination, review, args.quality_report)
-        if not any({"retry_failed", "heading_failed"}.intersection(page.issues) for page in doc.pages):
-            record_digest(args.output, destination, job.digest)
+    methods = {p.method for p in output.pages}
+    actual = next(iter(methods)) if len(methods) == 1 else method_name("hybrid")
+    used_models = job.uses_models or any(
+        p.method != method_name(planned) for p, (_, planned) in zip(output.pages, job.plan)
+    )
+    fallback = args.fallback_model if used_models else None
+    review = Review(
+        actual, monotonic() - progress.started_at, output.pages,
+        " ".join(output.notices) or None, method_name(fallback) if fallback else None,
+        reading_seconds=reading_seconds, retry_seconds=retry_seconds, resumed_pages=resumed,
+    )
+    record_digest(args.output, destination, "")
+    source.replace(destination)
+    save_review(args.output, destination, review, args.quality_report)
+    if not any({"retry_failed", "heading_failed"}.intersection(page.issues) for page in review.pages):
+        record_digest(args.output, destination, job.model_digest if used_models else job.digest)
+        cache.clear(fmt)
+    progress.console.print(f"  Archivo guardado en {destination}")
+    progress.console.print(f"  {review.summary()}")
+    if args.verbose:
+        progress.console.print(f"  {review.durations()}")
     return review
 
 
@@ -206,16 +325,30 @@ def main():
     try:
         return run()
     except KeyboardInterrupt:
-        print("\nConversión interrumpida.", file=sys.stderr)
+        print(
+            "\nConversión interrumpida. Repite el comando sin --force para reutilizar los bloques completos.",
+            file=sys.stderr,
+        )
         return 130
 
 
-def parse_pages(value: str) -> tuple[int, int]:
-    if re.fullmatch(r"[0-9]+-[0-9]+", value):
-        start, end = map(int, value.split("-"))
-        if 1 <= start <= end <= sys.maxsize:
-            return start, end
-    raise argparse.ArgumentTypeError("indica un rango válido a partir de la página 1, por ejemplo 1-10")
+def parse_pages(value: str) -> tuple[tuple[int, int], ...]:
+    ranges = []
+    for part in value.split(","):
+        match = re.fullmatch(r"([0-9]{1,19})(?:\s*-\s*([0-9]{1,19}))?", part.strip())
+        if not match:
+            raise argparse.ArgumentTypeError("indica páginas o rangos, por ejemplo 1,3,7-10")
+        start, end = int(match[1]), int(match[2] or match[1])
+        if not 1 <= start <= end <= sys.maxsize:
+            raise argparse.ArgumentTypeError("indica páginas a partir de 1 y rangos en orden ascendente")
+        ranges.append((start, end))
+    merged = []
+    for start, end in sorted(ranges):
+        if merged and start <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return tuple(merged)
 
 
 class SpanishHelp(argparse.HelpFormatter):
@@ -276,15 +409,19 @@ def build_parser():
     )
     conversion.add_argument(
         "--mode", choices=("auto", "ocr"), default="auto",
-        help="Lee el texto de los PDF sencillos (auto) o usa siempre el modelo (ocr).",
+        help="Elige el método para cada página (auto) o usa siempre el modelo visual (ocr).",
     )
     conversion.add_argument(
         "--format", choices=[*OUTPUT_DIRS, "both"], default="both",
         help="Solo texto (text), con imágenes (images) o ambas versiones (both, por defecto).",
     )
     conversion.add_argument(
-        "--pages", type=parse_pages, metavar="INICIO-FIN",
-        help="Convierte un rango de páginas, incluidos los extremos. Usa 3-3 para la página 3.",
+        "--pages", type=parse_pages, metavar="PÁGINAS",
+        help="Páginas o rangos inclusivos, por ejemplo 1,3,7-10. Se conserva el orden del PDF.",
+    )
+    conversion.add_argument(
+        "--block-size", type=int, default=8, metavar="N",
+        help="Guarda el avance cada N páginas seleccionadas (8 por defecto).",
     )
     conversion.add_argument(
         "--page-markers", action="store_true",
@@ -300,7 +437,7 @@ def build_parser():
     )
     conversion.add_argument(
         "--force", action="store_true",
-        help="Reemplaza los resultados solicitados aunque el PDF no haya cambiado.",
+        help="Reinicia la conversión sin reutilizar bloques ni resultados de los formatos solicitados.",
     )
     conversion.add_argument(
         "--verbose", action="store_true",
@@ -345,6 +482,8 @@ def run():
             status |= run_doctor(args.fallback_model)
         return status
 
+    if not 1 <= args.block_size <= sys.maxsize:
+        parser.error("El tamaño de bloque debe ser un entero positivo.")
     if args.output.exists() and not args.output.is_dir():
         parser.error(f"La salida debe ser una carpeta. Revisa la ruta {args.output}")
     if args.input.is_dir():
@@ -380,7 +519,7 @@ def run():
                 include_margins=args.include_margins, fallback_model=args.fallback_model,
             )
             cached_warnings += show_cached_reviews(job, args)
-        except OSError as error:
+        except (OSError, ValueError) as error:
             report_error(f"Error al preparar {pdf}", error, args.verbose)
             failed += 1
             continue
@@ -393,92 +532,56 @@ def run():
     if cached_warnings:
         print(f"PDF con avisos de conversiones anteriores: {cached_warnings}")
     if args.dry_run:
+        total = [page for job in pending for page in job.plan]
+        if total:
+            print(f"Páginas seleccionadas en PDF pendientes: {len(total)} · {describe(total)}")
         for job in pending:
             print(f"Se convertiría {job.pdf} ({method_name(job.engine)})")
-            if args.fallback_model and job.engine != "native":
+            try:
+                preview(job, args)
+            except OSError as error:
+                report_error("No se pudo consultar el avance", error, args.verbose)
+                failed += 1
+            if args.fallback_model and job.uses_models:
                 print(f"  Segunda lectura si hace falta: {method_name(args.fallback_model)}")
             for destination in job.destinations.values():
                 print(f"  -> {destination}")
                 if args.quality_report:
                     print(f"  -> {report_path(args.output, destination)}")
         return int(bool(failed))
-    if any(job.engine != "native" for job in pending) and (
+    if any(job.uses_models for job in pending) and (
         platform.system(), platform.machine()
     ) != ("Darwin", "arm64"):
         parser.error("El OCR requiere un Mac con Apple Silicon y Python nativo para arm64.")
 
     converters = {}
-    images_needed = {job.engine for job in pending if "images" in job.destinations}
-    options = {"page_range": args.pages} if args.pages else {}
+    images_needed = set()
+    for job in pending:
+        if "images" in job.destinations:
+            images_needed.add(job.engine)
+            if job.plan:
+                images_needed.update(e for _, e in job.plan)
+                images_needed.update(("layout", "vision", model))
     completed = 0
     with_warnings = 0
     for index, job in enumerate(pending, 1):
-        engine = job.engine
-        initialized = engine in converters
-        print(f"[{index}/{len(pending)}] {job.pdf} ({method_name(engine)})", flush=True)
+        print(f"[{index}/{len(pending)}] {job.pdf} ({method_name(job.engine)})", flush=True)
         try:
             with Progress() as progress:
-                if engine not in converters:
-                    progress.update("Leyendo el texto del PDF" if engine == "native" else "Cargando el modelo")
-                    if args.fallback_model and engine in {"granite_docling", "smoldocling"}:
-                        converters[engine] = load_converter(engine in images_needed, engine, stop_loops=True)
-                    else:
-                        converters[engine] = load_converter(engine in images_needed, engine)
-                    initialized = True
-                converter = converters[engine]
-                result = converter.convert(job.pdf, progress_callback=progress.on_event, **options)
-                reading_seconds = monotonic() - progress.started_at
-                if result.status != "success":
-                    details = ", ".join(error.error_message for error in result.errors)
-                    raise RuntimeError(f"{result.status.value} {details}".strip())
-                if engine == "native" and not any(item.text.strip() for item in result.document.texts):
-                    raise RuntimeError("No se extrajo texto del PDF. Vuelve a intentarlo con --mode ocr.")
-                token_limit = None if engine == "native" else token_budget(converter)
-                fallback = args.fallback_model if engine != "native" else None
-                progress.update("Revisando las páginas")
-                documents = {
-                    fmt: render_output(result, fmt, args, token_limit, for_retry=bool(fallback))
-                    for fmt in job.destinations
-                }
-                if engine != "native":
-                    recover_headings(result.document, documents, converter, progress)
-                del result, converter
-                retry_seconds = None
-                if fallback:
-                    retry_seconds = retry_pages(documents, job, args, converters, progress)
-                warnings = []
-                for output_format, destination in job.destinations.items():
-                    label = "solo texto" if output_format == "text" else "con imágenes"
-                    progress.update(f"Guardando Markdown ({label})")
-                    review = export_markdown(
-                        documents[output_format], output_format, job, args, progress.started_at,
-                        reading_seconds, retry_seconds,
-                    )
-                    progress.console.print(f"  Archivo guardado en {destination}")
-                    progress.console.print(f"  {review.summary()}")
-                    if args.verbose:
-                        progress.console.print(f"  {review.durations()}")
-                    warnings.extend(review.warnings())
-                del documents
+                warnings = convert_job(job, args, converters, images_needed, model, progress)
                 if warnings:
                     with_warnings += 1
                     progress.console.print("  Conversión con advertencias. Compara con el PDF original.")
                     for warning in dict.fromkeys(warnings):
                         progress.console.print(f"    {warning}")
                 completed += 1
+        except ConverterError as error:
+            print(f"Comprueba la instalación con pdf2md-ocr --doctor --model {error}.", file=sys.stderr)
+            return 1
         except Exception as error:
-            if not initialized:
-                report_error(f"Error al iniciar {method_name(engine)}", error, args.verbose)
-                name = models.MODELS[model].cli_name
-                print(f"Comprueba la instalación con pdf2md-ocr --doctor --model {name}.", file=sys.stderr)
-                return 1
             failed += 1
             report_error(f"Error al procesar {job.pdf}", error, args.verbose)
 
     if pending or failed:
         print(f"Completados: {completed} · Con advertencias: {with_warnings} · Con errores: {failed}")
     return int(bool(failed))
-
-
-def method_name(engine):
-    return "texto del PDF" if engine == "native" else models.MODELS[engine].name

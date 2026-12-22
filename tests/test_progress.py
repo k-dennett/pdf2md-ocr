@@ -75,3 +75,15 @@ class ProgressTests(unittest.TestCase):
         self.assertIn("Procesando páginas", log)
         self.assertIn("Error en la página 4", log)
         self.assertIn("1/1 página (100,0 %) · 30 s en total · 30 s sin cambios", log)
+
+    def test_overall_block_stays_visible_during_subranges_only(self):
+        progress = self.make_progress(interactive=True)
+        progress.start_block("Bloque 3/4 · páginas 17 a 24", "Apple Vision")
+        progress.on_event(SimpleNamespace(kind="phase_started", phase="build"))
+        progress.console.print(progress.render())
+        self.assertIn("Bloque 3/4 · páginas 17 a 24", self.output.getvalue())
+        self.assertIn("Procesando páginas", self.output.getvalue())
+        progress.finish_blocks()
+        progress.update("Guardando")
+        progress.console.print(progress.render())
+        self.assertEqual(self.output.getvalue().count("Bloque"), 1)

@@ -69,6 +69,19 @@ def _lost_text(before: set[str], after: set[str]) -> bool:
     return missing >= 12 or (missing >= 5 and missing >= len(before) / 2)
 
 
+def _detached_amounts(text: str) -> bool:
+    """Spot column-wise OCR: three short labels, then three isolated prices."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    amount = re.compile(r"(?:[$€£¥]|CLP|USD|EUR)\s*\d[\d.,]*")
+    for i in range(3, len(lines) - 2):
+        if not all(amount.fullmatch(line) for line in lines[i:i + 3]):
+            continue
+        labels = lines[i - 3:i]
+        if all(len(line) <= 60 and line[0].isalpha() and not re.search(r"[\d|]", line) for line in labels):
+            return True
+    return False
+
+
 def assess_text(
     *,
     raw: str | None,
@@ -84,6 +97,11 @@ def assess_text(
     """Compare the model response, Docling content and exported page, in order."""
     issues = []
     visible = readable(markdown)
+    if _detached_amounts(visible):
+        issues.append((
+            "detached_amounts",
+            "Los importes aparecen separados de sus rótulos. Comprueba cada fila en el PDF.",
+        ))
     repeats = _repeated_lines(visible)
     stopped_loop = stop_reason == "stop_sequence" and repeats >= 12
     if stopped_loop:

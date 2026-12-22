@@ -1,8 +1,8 @@
 # pdf2md-ocr
 
-Convierte PDF escaneados o digitales a Markdown en un **Mac con Apple Silicon**. Procesa una página o una carpeta completa y obtén dos versiones en una sola pasada, una de texto y otra con imágenes. Los documentos se procesan en tu Mac.
+Convierte PDF digitales, escaneados o mixtos a Markdown en un **Mac con Apple Silicon**. El programa elige cómo leer cada página y genera dos versiones del documento, una de texto y otra con imágenes. Si interrumpes una conversión, repite el comando para continuar desde el último bloque guardado. Los documentos se procesan en tu Mac.
 
-[Instalación](#instalación) · [Qué modelo elegir](#qué-modelo-elegir) · [Revisar el resultado](#revisar-el-resultado) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
+[Instalación](#instalación) · [Primera conversión](#primera-conversión) · [Elegir páginas](#convertir-una-carpeta-o-elegir-páginas) · [Reanudar](#reanudar-una-conversión) · [Revisar el resultado](#revisar-el-resultado) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
 
 ## Qué aporta frente a Docling
 
@@ -77,7 +77,9 @@ pdf2md-ocr --list-models
 
 Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv/bin/activate`.
 
-### Actualizar desde la versión 0.1.0
+<a name="actualizar-desde-la-versión-010"></a>
+
+### Actualizar a la versión 0.3.0
 
 En la carpeta con el código actualizado, activa el entorno y reinstala el programa. Si instalaste con uv, usa `uv pip install .` en lugar de la segunda línea.
 
@@ -87,69 +89,91 @@ python -m pip install --upgrade .
 pdf2md-ocr --version
 ```
 
-Comprueba que aparezca `pdf2md-ocr 0.2.0`. Antes de actualizar una colección, ejecuta tu comando habitual con `--dry-run --verbose`. Los PDF sencillos ahora pueden leerse directamente y ese cambio de método puede reemplazar resultados.
-
-Si una conversión antigua se omite y aparece **Sin revisión previa**, usa otra carpeta para obtener el informe sin tocar tus ediciones. Puedes probarlo con la ficha de ejemplo.
-
-```sh
-pdf2md-ocr --input examples/sample.pdf --output output_markdown/prueba-0.2.0 \
-  --model granite-docling --quality-report --page-markers
-```
-
-Abre `output_markdown/prueba-0.2.0/reports/with-images/sample.revision.md` y compara los avisos con la ficha original.
+Comprueba que aparezca `pdf2md-ocr 0.3.0`. Si vienes de la versión 0.1.0 o 0.2.0, añade `--dry-run --verbose` a tu comando habitual. El nuevo modo automático puede volver a convertir documentos al cambiar el método de lectura. Si editaste el Markdown a mano, elige otra carpeta con `--output` para comparar los resultados.
 
 ## Primera conversión
 
-**Con 8 GB o si prefieres una descarga pequeña**, prueba Granite Docling.
+Prueba el modo automático con la ficha de ciencias. El primer comando muestra el trabajo previsto sin descargar modelos ni escribir archivos. El segundo genera el Markdown y los informes.
 
 ```sh
-pdf2md-ocr --doctor --model granite-docling
-pdf2md-ocr --input examples/sample.pdf --model granite-docling
+pdf2md-ocr --input examples/sample.pdf --model granite-docling --quality-report --page-markers --dry-run
+pdf2md-ocr --input examples/sample.pdf --model granite-docling --quality-report --page-markers
 ```
 
-**Con 16 GB o más**, prueba Unlimited-OCR 2 de Baidu, el modelo predeterminado.
-
-```sh
-pdf2md-ocr --doctor
-pdf2md-ocr --input examples/sample.pdf
-```
-
-`--doctor` revisa el equipo y avisa si falta el modelo. La primera conversión que necesita OCR lo descarga de Hugging Face y lo carga automáticamente. No necesitas una clave de API ni iniciar un servidor. Indica `--model` en cada comando si prefieres un modelo distinto al predeterminado.
+La vista previa de esta ficha indica **Docling sin OCR**. La primera vez que Docling analiza el diseño o usa Apple Vision, descarga automáticamente unos **530 MB** de modelos de diseño. El modelo visual que indicas con `--model` se descarga de Hugging Face solo si hace falta. No necesitas una clave de API ni iniciar un servidor.
 
 | Archivo generado | Contenido |
 |---|---|
 | `output_markdown/text/sample.md` | Texto y tablas con un marcador donde se detectó una imagen |
 | `output_markdown/with-images/sample.md` | El mismo documento con las imágenes detectadas incrustadas |
+| `output_markdown/reports/with-images/sample.revision.md` | Método de lectura y avisos de la versión con imágenes. El otro informe queda en `reports/text/` |
 
 Para ver la ficha, ejecuta `open output_markdown/with-images/`. En Finder, haz clic derecho en `sample.md` y elige **Abrir con → FluxMarkdown** u otro visor que muestre imágenes incrustadas. Compara la ilustración de la planta y las tres filas de la tabla con el [PDF original](examples/sample.pdf).
 
+### Cómo se lee cada página
+
+En `--mode auto`, el modo predeterminado, cada página de un mismo PDF puede seguir un método distinto.
+
+| Tipo de página | Primera lectura |
+|---|---|
+| Texto sencillo | Extrae el texto del PDF directamente. |
+| Texto aprovechable con tablas, columnas u otro diseño complejo | Docling analiza el diseño sin OCR. |
+| Escaneo o texto dañado | Apple Vision reconoce la página completa en español e inglés. |
+| Página sin contenido visible | Conserva el número de página en el informe y en los marcadores, sin aplicar OCR. |
+| Fondo liso o decorativo repetido sin texto | Conserva el número y señala «fondo decorativo» en el informe. El fondo se omite en ambos formatos. |
+
+Si una lectura falla o muestra problemas como texto cortado o repetido, el programa puede probar otro método y, en último término, recurrir al [modelo visual elegido](#qué-modelo-elegir). Por eso la vista previa puede diferir del informe final.
+
+Usa **`--mode ocr`** para aplicar el modelo visual a todas las páginas seleccionadas. Por ejemplo, con 16 GB o más puedes comparar el resultado de Unlimited-OCR 2, el modelo predeterminado, con el de la primera conversión. Con 8 GB añade `--model granite-docling`.
+
+```sh
+pdf2md-ocr --input examples/sample.pdf --mode ocr --output prueba-ocr --quality-report
+```
+
 ### Preparar el Mac para trabajar sin conexión
 
-Con `pdf2md-ocr --download-model` descargas el modelo predeterminado. Para descargar solo Granite Docling, indica su nombre. Puedes sustituir `granite-docling` por `unlimited-ocr-2` o `smoldocling` en ambos comandos.
+`--download-model` prepara solo el modelo visual. Para usar el modo automático sin conexión, completa también la [primera conversión](#primera-conversión) con internet para descargar los modelos de diseño adicionales. Antes de desconectarte, prueba en otra carpeta para que el programa vuelva a leer la ficha.
 
 ```sh
 pdf2md-ocr --download-model granite-docling
+pdf2md-ocr --doctor --model granite-docling
 HF_HUB_OFFLINE=1 pdf2md-ocr --input examples/sample.pdf --model granite-docling --output prueba-sin-conexion
 ```
 
-## Convertir una carpeta o un rango de páginas
+Indica el mismo `--model` en cada conversión. Si usas `--fallback-model`, descarga también ese modelo con `--download-model`.
+
+## Convertir una carpeta o elegir páginas
 
 ```sh
-# Revisa qué archivos se procesarían y con qué método.
+# Revisa los archivos pendientes y cuántas páginas se prevén para cada método.
 pdf2md-ocr --input "mis PDF" --model granite-docling --output resultados --dry-run --verbose
 
-# Convierte la carpeta y sus subcarpetas con el modelo liviano.
+# Convierte la carpeta y sus subcarpetas.
 pdf2md-ocr --input "mis PDF" --output resultados --model granite-docling
 
-# Guarda solo el texto de las páginas 2 a 5.
-pdf2md-ocr --input informe.pdf --pages 2-5 --format text --model granite-docling
+# Guarda solo el texto de las páginas 1, 3 y 7 a 10.
+pdf2md-ocr --input informe.pdf --pages 1,3,7-10 --format text --page-markers
 ```
 
-Sin `--input`, el programa busca PDF en `input_pdfs/`. Para una sola página usa `--pages 3-3`. Cada rango genera archivos independientes. Usa `--format images` para obtener solo la versión con imágenes.
+Sin `--input`, el programa busca PDF en `input_pdfs/`. Usa `--format images` para guardar solo la versión con imágenes o `--format both` para ambas.
 
-**PDF con texto seleccionable.** En el modo automático se lee el texto directamente si todas las páginas elegidas tienen una estructura sencilla. Si alguna parece un escaneo o tiene una composición compleja, el modelo procesa todo el rango. Para recuperar mejor títulos o tablas, prueba `--mode ocr`.
+**Selección de páginas.** Cuenta desde la primera página del PDF, incluida la portada. Usa `--pages 3` para una sola página o `--pages 2-5` para un rango inclusivo. Puedes combinar rangos y páginas sueltas. Cada página aparece una sola vez y en el orden del PDF. El último ejemplo reúne seis páginas en `output_markdown/text/informe.pages-1,3,7-10.md`.
 
 **Al repetir el comando**, se omiten los resultados al día. Si falta una versión, se genera solo esa. Los archivos pueden reemplazarse si cambias el PDF, el método, cualquiera de los modelos o las opciones `--page-markers` y `--include-margins`. Guarda tus ediciones aparte y usa otro `--output` para comparar versiones. Con `--force` puedes regenerar los resultados solicitados.
+
+## Reanudar una conversión
+
+Si cierras Terminal o detienes el proceso con **Ctrl+C**, repite el mismo comando. Conserva el PDF, la carpeta de salida y las opciones originales. El programa reutiliza los bloques completos y vuelve a leer el bloque interrumpido. El Markdown final se guarda cuando se completa la selección.
+
+Por defecto, se guarda el avance cada **8 páginas seleccionadas**. Para guardar con más frecuencia en un documento lento, elige un bloque menor desde el principio.
+
+```sh
+pdf2md-ocr --input informe.pdf --output resultados --block-size 2 --quality-report
+```
+
+Si interrumpes este ejemplo durante la página 5, añade `--dry-run` al comando para comprobar que se reutilizarían las cuatro primeras páginas. Quita `--dry-run` para continuar.
+
+**Si empezaste con `--force`, quítalo para reanudar.** Cada vez que usas esa opción se descarta el avance y se vuelve a convertir la selección desde el principio.
 
 ## Revisar el resultado
 
@@ -161,6 +185,7 @@ Cada conversión revisa las páginas automáticamente. La terminal avisa si dete
 
 **Tablas.** Si una tabla quedó vacía, perdió la mayoría de sus filas o se convirtió en texto suelto, el programa intenta incluir un recorte del PDF. También busca cuadrículas grandes que el OCR haya pasado por alto. Los recortes cuentan como imágenes en el informe.
 
+- Si se leen varios rótulos seguidos de una columna de importes, el modo automático puede probar otro método. Comprueba en el PDF qué monto corresponde a cada fila, aunque se haya repetido la lectura.
 - En formularios con filas numeradas en blanco, el OCR puede repetir un rótulo en todas las columnas de una celda combinada. El Markdown muestra ese rótulo una sola vez. Si el informe indica **Formulario editable con recorte de referencia**, compara los rótulos con la imagen que acompaña a la tabla. Pueden contener errores de lectura.
 - Si una columna repite el mismo texto en filas casi vacías y la cuadrícula del PDF tiene menos filas, la versión con imágenes puede mostrar solo el recorte de esa tabla. Para consultar también la transcripción dudosa, usa `--format both` y busca el archivo en `text/`.
 - Comprueba nombres, cifras, firmas y párrafos cercanos. Una tabla sin bordes o inclinada puede quedar incompleta incluso si aparece una imagen.
@@ -180,9 +205,11 @@ pdf2md-ocr \
   --page-markers
 ```
 
-1. Abre la carpeta con `open resultados/`. Consulta `reports/with-images/Circular.revision.md` para identificar las páginas que conviene revisar. El resumen muestra cuánto tardaron la lectura principal, la segunda lectura si se usó y la revisión con el guardado. También puedes ver estos tiempos en la terminal con `--verbose`. Si generas la versión de texto, su informe queda en `reports/text/`.
+1. Abre la carpeta con `open resultados/`. Consulta `reports/with-images/Circular.revision.md` para identificar las páginas que conviene revisar. En **Comparación por página**, la columna **Método** indica cómo se leyó cada página. Un guion en **Modelo** indica que no hubo una predicción del modelo visual.
 2. Abre `with-images/Circular.md` en un editor de texto. Con `--page-markers`, puedes buscar, por ejemplo, `<!-- Página 25 -->`. Estos comentarios conservan la numeración del PDF y son invisibles en la vista renderizada.
 3. Compara las páginas señaladas con el PDF. Revisa también nombres, cifras, notas al pie y tablas. **Puede haber omisiones o errores incluso si no aparecen avisos.**
+
+El resumen indica cuántas páginas se reutilizaron al reanudar la conversión y cuánto tardaron la lectura principal, la segunda lectura si se usó y la revisión con el guardado. También puedes consultar estos tiempos en la terminal con `--verbose`.
 
 Si falta un aviso, el título de una figura o una referencia, prueba `--include-margins` con otra carpeta de salida. Incluye los elementos que Docling reconoció como encabezados y pies de página. Puede añadir números de página o repetir títulos.
 
@@ -192,30 +219,32 @@ Para aplicar estas mejoras a un PDF que ya convertiste, elige una carpeta nueva 
 
 ### Recuperar texto con un segundo modelo
 
-Si el OCR se interrumpe, repite una línea o deja zonas sin leer, añade `--fallback-model` con un modelo distinto del principal. En un Mac con 16 GB o más puedes probar esta combinación. Cambia la ruta por la de tu PDF.
+Si el modelo visual corta el texto, repite una línea o deja zonas sin leer, añade `--fallback-model` con un modelo distinto del principal. En un Mac con 16 GB o más puedes probar esta combinación. Cambia la ruta por la de tu PDF.
 
 ```sh
 pdf2md-ocr \
   --input "$HOME/Documents/Circular.pdf" \
   --output resultados-segunda-lectura \
-  --model granite-docling --fallback-model unlimited-ocr-2 \
+  --mode ocr --model granite-docling --fallback-model unlimited-ocr-2 \
   --format images --quality-report --page-markers
 ```
 
-Granite procesa el documento y Unlimited-OCR 2 vuelve a leer solo las páginas con indicios de pérdida de texto. La primera vez que se necesite el segundo modelo, puede descargarse. La lectura directa de PDF con texto sencillo sigue sin usar OCR.
+En este ejemplo, Granite procesa el documento y Unlimited-OCR 2 vuelve a leer solo las páginas con indicios de pérdida de texto. El segundo modelo se descarga la primera vez que se necesita.
+
+En modo automático, el segundo modelo también puede revisar páginas donde Docling sin OCR o Apple Vision recuperaron contenido útil pero posiblemente incompleto. Si la lectura queda vacía o falla, el programa prueba primero el siguiente método disponible.
 
 Abre el informe en `resultados-segunda-lectura/reports/with-images/`. En **Segunda lectura** verás qué páginas se intentaron recuperar y el resultado de cada una.
 
 - Si Granite o SmolDocling solo repite una misma línea y deja de avanzar por la página, el programa puede detener esa lectura y pasar la página al segundo modelo. Esto requiere `--fallback-model`.
 - Si el segundo modelo recupera el texto completo de un encabezado o pie omitido, el informe lo indica en **Segunda lectura** y retira ese aviso.
 - El programa puede añadir párrafos al inicio o al final de una página, o recuperar el texto de una página vacía o atrapada en una repetición. Conserva las imágenes de la primera lectura. Si la mejora es dudosa, mantiene la versión inicial.
-- Si falla el segundo modelo, se guarda la primera lectura de las páginas afectadas. Al repetir el comando se vuelve a procesar el PDF pendiente.
+- Si falla el segundo modelo, se guarda la primera lectura de las páginas afectadas. Repite el comando para reintentar los bloques pendientes.
 
 ## Qué tan bueno es el OCR
 
 ### Prueba local en español
 
-Convertimos tres PDF de una página en un **M4 con 16 GB**. Usamos la ficha de ciencias, una carta y un comprobante inclinado de bajo contraste. Medimos la conversión completa de los tres documentos, incluida la carga del modelo y las dos versiones de Markdown, sin contar la descarga.
+Convertimos tres PDF de una página con `--mode ocr` en un **M4 con 16 GB**. Usamos la ficha de ciencias, una carta y un comprobante inclinado de bajo contraste. Medimos la conversión completa de los tres documentos, incluida la carga del modelo y las dos versiones de Markdown, sin contar la descarga.
 
 | Modelo disponible | Descarga | Pico de memoria | Tiempo del lote | Diferencias en 316 palabras y números |
 |---|---:|---:|---:|---:|
@@ -243,9 +272,12 @@ IBM comparó el texto completo de cada página, incluidas las celdas de tablas. 
 
 ## Si algo falla
 
+Consulta las opciones con `pdf2md-ocr --help`. Añade `--verbose` a la conversión para ver el detalle de los errores.
+
 - **No se encuentra el comando.** Activa el entorno con `source .venv/bin/activate` o ejecuta `.venv/bin/pdf2md-ocr --help`.
-- **Falla la descarga.** Revisa la conexión y el espacio libre. Ejecuta `unset HF_HUB_OFFLINE` y repite `--download-model` con el nombre elegido.
-- **Falla Metal o falta memoria.** Ejecuta `pdf2md-ocr --doctor` en Terminal. Comprueba que Python sea nativo para arm64. Cierra aplicaciones pesadas y prueba `--model granite-docling --pages 1-1`.
-- **Se interrumpió un lote.** Repite el comando para retomar los documentos pendientes. El documento interrumpido comienza de nuevo. Usa `--verbose` para revisar los errores.
+- **Falla la descarga.** Revisa la conexión y el espacio libre. Ejecuta `unset HF_HUB_OFFLINE` y repite la conversión. Si faltan los modelos de diseño, sigue los pasos para [preparar el Mac](#preparar-el-mac-para-trabajar-sin-conexión).
+- **Falla Metal o falta memoria.** Ejecuta `pdf2md-ocr --doctor --model granite-docling` en Terminal. Comprueba que Python sea nativo para arm64. Cierra aplicaciones pesadas y prueba `--model granite-docling --pages 1`.
+- **No se recuperó el avance.** Revisa que uses la misma carpeta de salida, selección de páginas, tamaño de bloque y opciones, sin `--force`. Si se interrumpió el primer bloque, todavía no hay páginas guardadas.
+- **Aparece «Sin revisión previa».** Elige otra carpeta de salida para generar el informe de una conversión antigua sin reemplazar tus ediciones.
 
 [Guía de contribución](CONTRIBUTING.md) · [Historial de cambios](CHANGELOG.md) · [Licencia MIT](LICENSE). Las dependencias y los modelos conservan sus propias licencias.

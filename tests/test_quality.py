@@ -19,6 +19,14 @@ def assess(**kwargs):
 
 
 class QualityTests(unittest.TestCase):
+    def test_isolated_amounts_after_labels_are_a_reason_to_check_the_reading_order(self):
+        labels = "Materiales\n\nTransporte\n\nSuma final"
+        prices = "$ 15.500\n\n$4.500\n\n$20.000"
+        self.assertIn("detached_amounts", assess(markdown=labels + "\n\n" + prices))
+        self.assertNotIn("detached_amounts", assess(markdown=prices))
+        table = "| Materiales | $15.500 |\n| Transporte | $4.500 |\n| Suma final | $20.000 |"
+        self.assertNotIn("detached_amounts", assess(markdown=table))
+
     def test_clean_unlimited_and_doctags_without_removing_references(self):
         self.assertEqual(
             plain_prediction(
