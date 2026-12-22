@@ -1,0 +1,107 @@
+<!-- pdf-page: 1 -->
+
+CUADERNOS DEL SUR / ALTO ARRAYÁN
+
+## Taller de bicicletas
+
+Circular de trabajo / Folio 0129-B
+
+Alto Arrayán, 09/06/2025
+
+El taller se instalará en el galpón de la plaza. Se recibirán bicicletas con frenos desgastados y ruedas que necesiten una revisión.
+
+Antes de entregar una bicicleta al taller hay que retirar los bolsos y anotar el color del marco en la tarjeta de ingreso.
+
+El artículo 6 del acta indica un plazo de 10 días corridos para responder a esta invitación.
+
+Coordinación del proyecto
+
+Ejercicio de lectura /
+
+<!-- pdf-page: 2 -->
+
+CUADERNOS DEL SUR / ALTO ARRAYAN
+
+## Nota de terreno
+
+Folio 0129-B
+
+Taller de bicicletas
+
+La entrega se registró el 09/06/2025.
+
+Se requieren cajas pequeñas para separar las tuercas y los parches. Marquen las piezas de cada bicicleta con el mismo color.
+
+Se autoriza un gasto de $615.420 para esta actividad.
+
+Resolución exenta Nº 904
+
+Ejercicio de lectura / 2
+
+<!-- pdf-page: 3 -->
+
+## Ficha de inscripción
+
+Proyecto:
+
+Taller de bicicletas
+
+Nombre:
+
+Tomás Vera
+
+Localidad:
+
+Alto Arrayán
+
+Folio:
+
+0129-B
+
+Fecha:
+
+09/06/2025
+
+Asistencia:
+
+60 %
+
+Registro completo. Conservar una copia en la sede.
+
+Ejercicio de lectura / 3
+
+<!-- pdf-page: 4 -->
+
+## Registro por grupo
+
+## Taller de bicicletas / Alto Arrayán
+
+Cifras registradas al cierre de la jornada.
+
+| Grupo   |   Recibidas |   Reparadas |
+|---------|-------------|-------------|
+| Frenos  |          32 |          12 |
+| Ruedas  |          28 |          23 |
+| Luces   |          41 |          37 |
+
+Nota. Las bicicletas prestadas por otras sedes se registran en una hoja aparte el día de la entrega.
+
+Ejercicio de lectura / 4
+
+<!-- pdf-page: 5 -->
+
+## Acta de cierre
+
+## Taller de bicicletas
+
+Se dejó constancia de una asistencia del 60 %. El fondo asignado fue de $615.420.
+
+El acta queda disponible para consulta en la oficina de la sede.
+
+![Image](bicicletas.assets/image_000000_803b09eea6669a98ad59327dc3781b4b2d6c17d328d02643cdb15dedc3f096c5.png)
+
+## Responsable: Tomás Vera
+
+Nota al pie. Las bicicletas prestadas por otras sedes se registran en una hoja aparte el día de la entrega.
+
+Ejercicio de lectura / 5

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from benchmarks.evaluate import ROOT, evaluate
 from benchmarks.known import verify
 from benchmarks.metrics import score_page, text_score, words
+from benchmarks.replay import replay
 from pdf2md_ocr.critical_types import Difference
 
 
@@ -63,6 +64,25 @@ class ScoreTests(unittest.TestCase):
     def test_entire_control_set_and_known_problems(self):
         self.assertEqual(verify(), {"hits": 12, "missing": 0, "extras": 0, "controls": 60,
                                     "false_alarms": 0, "fields": 180, "cells": 72})
+
+    def test_replay_checks_the_scores_and_ignores_conversion_only_metadata(self):
+        base = Path(self.enterContext(TemporaryDirectory()))
+        folder = base / "sample"
+        folder.mkdir()
+        for ref in (ROOT / "desarrollo/reference").glob("*.md"):
+            (folder / ref.name).write_bytes(ref.read_bytes())
+        args = SimpleNamespace(split="desarrollo", label="prueba", output=base / "run", baseline=None, markdown=folder)
+        with redirect_stdout(StringIO()):
+            self.assertEqual(evaluate(args), 0)
+        recorded = json.loads((args.output / "summary.json").read_text())
+        recorded["total"]["conversion_notices"] = 7
+        recorded["conversion_seconds"] = 15
+        (base / "sample.json").write_text(json.dumps(recorded))
+        self.assertEqual(replay("desarrollo", "sample", base)["total"]["cell_errors"], 0)
+        target = folder / "biblioteca.md"
+        target.write_text(target.read_text().replace("Costa | 25 | 75", "Costa | 75 | 25"))
+        with self.assertRaisesRegex(ValueError, "Cambió total"):
+            replay("desarrollo", "sample", base)
 
     def test_score_existing_output_and_reject_incompatible_or_reused_results(self):
         base = Path(self.enterContext(TemporaryDirectory()))

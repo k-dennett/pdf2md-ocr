@@ -1,0 +1,109 @@
+<!-- pdf-page: 1 -->
+
+CUADERNOS DEL SUR / LOMA AZUL
+
+## Guardianes del agua
+
+Circular de trabajo / Folio 0548-G
+
+Loma Azul, 29/10/2025
+
+El equipo de ciencias tomarámuestras de agua en distintos puntos de la quebrada. Las familias acompañarán el recorrido por la ribera.
+
+Las muestras se trasladarán en frascos limpios dentro de una caja opaca para evitar el contacto directo con la luz.
+
+El artículo 14 del acta indica un plazo de 24 horas para responder a esta invitación.
+
+Coordinación del proyecto
+
+Ejercicio de lectura / 1
+
+<!-- pdf-page: 2 -->
+
+CUADERNOS DEL SUR / LOMA AZUL
+
+## Nota de terreno
+
+Folio 0548-G
+
+Guardianes del agua
+
+La entrega se registró el 29/10/2025.
+
+Pedimos reemplazar las tapas que tengan grietas y marcar el lugar de ciencias.
+
+origen. El cuaderno de campo quedó en la
+
+Resolución exenta Nº 1805
+
+Ejercicio de lectura
+
+<!-- pdf-page: 3 -->
+
+## Ficha de inscripción
+
+Proyecto:
+
+Guardianes del agua
+
+Nombre:
+
+José León
+
+Localidad:
+
+Loma Azul
+
+Folio:
+
+0548-G
+
+Fecha:
+
+29/10/2025
+
+Asistencia:
+
+67,5 %
+
+Registro completo. Conservar una copia en la sede.
+
+Ejercicio de lectura / 3
+
+<!-- pdf-page: 4 -->
+
+## Registro por grupo
+
+## Guardianes del agua / Loma Azul
+
+Cifras registradas al cierre de la jornada.
+
+| Grupo     |   Muestras |   Válidas |
+|-----------|------------|-----------|
+| Vertiente |         61 |        54 |
+| Canal     |         48 |        43 |
+| Estero    |         37 |        25 |
+
+Nota. Las muestras sin etiqueta legible se almacenan aparte hasta que el equipo verifique su origen.
+
+Ejercicio de lectura / 4
+
+<!-- pdf-page: 5 -->
+
+## Acta de cierre
+
+## Guardianes del agua
+
+Se dejó constancia de una asistencia del 67,5 %.
+
+El fondo asignado fue de $302.600.
+
+El acta queda disponible para consulta en la oficina de la sede.
+
+![Image](agua.assets/image_000000_3f078d02437fdbc0a13fae21886ae506a7a42b68556e6e50e790caa79e1ff1de.png)
+
+## Responsable: José León
+
+Nota al pie. Las muestras sin etiqueta legible se almacenan aparte hasta que el equipo verifique su origen.
+
+Ejercicio de lectura / 5

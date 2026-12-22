@@ -33,6 +33,7 @@ jobs:
           python -m unittest discover -s tests -v
           python benchmarks/critical.py
           python benchmarks/known.py
+          python benchmarks/replay.py
 
   macos:
     runs-on: macos-26
@@ -70,3 +71,4 @@ jobs:
           PY
           python benchmarks/critical.py
           python benchmarks/known.py
+          python benchmarks/replay.py

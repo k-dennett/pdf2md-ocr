@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "decisions": {
+    "1f80b171c1dbae6dfa53e1ec40ca41776fc6398400e03d24516d721cb88f5efd.5487b5c7dfe1d411d7f5b53e6fbf70f3ee8cd609197b67ab098b4c130c087d7a.0": {
+      "action": "correct",
+      "revision": "56d39b96991837c04d494f95498e4c9926e14e4100916a7a1cdea4cb99efcbdc",
+      "start": 236,
+      "old": "95",
+      "value": "112"
+    },
+    "1f80b171c1dbae6dfa53e1ec40ca41776fc6398400e03d24516d721cb88f5efd.ec24f14152fdb96c844c4f7adcd6ffbc0cfa20c17bd7222d5f1ff0e06fc5c6e4.0": {
+      "action": "correct",
+      "revision": "56d39b96991837c04d494f95498e4c9926e14e4100916a7a1cdea4cb99efcbdc",
+      "start": 241,
+      "old": "112",
+      "value": "95"
+    },
+    "b314ed6b33a4d7cf8aaf4f1dca227936c97a071f2fbb349e521a04c08d84d324.e0b956b2bdcc344457ab85ba3835fd8c7dc58e32ede876cc04c58dae8c2227de.0": {
+      "action": "correct",
+      "revision": "7686108f870da1b198210d95a4518c47d797044b7c94debfa65e141a8eee0cd9",
+      "start": 274,
+      "old": "68",
+      "value": "94"
+    },
+    "b314ed6b33a4d7cf8aaf4f1dca227936c97a071f2fbb349e521a04c08d84d324.df28ab513c60c733b2413b56425e714b90d3cd074046b59a35d8ecd81cc18656.0": {
+      "action": "correct",
+      "revision": "7686108f870da1b198210d95a4518c47d797044b7c94debfa65e141a8eee0cd9",
+      "start": 279,
+      "old": "94",
+      "value": "68"
+    }
+  }
+}

@@ -1,0 +1,265 @@
+{
+  "metrics_version": 1,
+  "split": "desarrollo",
+  "label": "pdf2md-ocr 1.0.0 tras revisar dos filas",
+  "corpus": "08462d8ea9fef030dbaf174c7f3c48448852d15069defc7da9ca5762c444cdf6",
+  "engine": "existing",
+  "system": [
+    "Darwin",
+    "27.3",
+    "arm64"
+  ],
+  "python": "3.12.12",
+  "auditor": "1.0.0",
+  "total": {
+    "body_words": 2022,
+    "body_errors": 0,
+    "margin_words": 365,
+    "margin_errors": 1,
+    "pages": 40,
+    "fields": 120,
+    "field_errors": 0,
+    "cells": 48,
+    "cell_errors": 0,
+    "unlocated": 0,
+    "alerts": 0,
+    "matched": 0,
+    "missed": 0,
+    "other_alerts": 0,
+    "missing_pages": 0,
+    "gaps": 8,
+    "conversion_notices": 0
+  },
+  "by_kind": {
+    "digital": {
+      "body_words": 612,
+      "body_errors": 0,
+      "margin_words": 73,
+      "margin_errors": 0,
+      "pages": 8,
+      "fields": 32,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "scan": {
+      "body_words": 400,
+      "body_errors": 0,
+      "margin_words": 73,
+      "margin_errors": 1,
+      "pages": 8,
+      "fields": 32,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "form": {
+      "body_words": 242,
+      "body_errors": 0,
+      "margin_words": 73,
+      "margin_errors": 0,
+      "pages": 8,
+      "fields": 32,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 8,
+      "conversion_notices": 0
+    },
+    "table": {
+      "body_words": 349,
+      "body_errors": 0,
+      "margin_words": 73,
+      "margin_errors": 0,
+      "pages": 8,
+      "fields": 0,
+      "field_errors": 0,
+      "cells": 48,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "notes": {
+      "body_words": 419,
+      "body_errors": 0,
+      "margin_words": 73,
+      "margin_errors": 0,
+      "pages": 8,
+      "fields": 24,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    }
+  },
+  "pdf_table": {
+    "cells": 48,
+    "cell_errors": 0,
+    "matched": 0,
+    "missed": 0,
+    "other_alerts": 0,
+    "checked": 48
+  },
+  "audit_seconds": 0.0319,
+  "baseline": "pdf2md-ocr 1.0.0",
+  "delta": {
+    "body_words": 0,
+    "body_errors": -4,
+    "margin_words": 0,
+    "margin_errors": 0,
+    "pages": 0,
+    "fields": 0,
+    "field_errors": 0,
+    "cells": 0,
+    "cell_errors": -4,
+    "unlocated": 0,
+    "alerts": -4,
+    "matched": -4,
+    "missed": 0,
+    "other_alerts": 0,
+    "missing_pages": 0,
+    "gaps": 0,
+    "conversion_notices": -32
+  },
+  "documents": [
+    {
+      "name": "biblioteca",
+      "conversion": null,
+      "audit_seconds": 0.0045,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "huerto",
+      "conversion": null,
+      "audit_seconds": 0.0032,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "radio",
+      "conversion": null,
+      "audit_seconds": 0.0032,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "bicicletas",
+      "conversion": null,
+      "audit_seconds": 0.0033,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "archivo",
+      "conversion": null,
+      "audit_seconds": 0.0034,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "feria",
+      "conversion": null,
+      "audit_seconds": 0.0045,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "coro",
+      "conversion": null,
+      "audit_seconds": 0.0062,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "agua",
+      "conversion": null,
+      "audit_seconds": 0.0036,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    }
+  ]
+}

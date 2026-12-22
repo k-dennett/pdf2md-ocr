@@ -1,0 +1,175 @@
+{
+  "metrics_version": 1,
+  "split": "confirmacion",
+  "label": "maehr/pdf2md 0.3.0 best (0568b71)",
+  "corpus": "cbe663efa1ab7b058fe79d8d271275724a67761418b9e5ed92212e0882408e9d",
+  "engine": "maehr-best",
+  "system": [
+    "Darwin",
+    "27.3",
+    "arm64"
+  ],
+  "python": "3.12.12",
+  "auditor": "1.0.0",
+  "total": {
+    "body_words": 506,
+    "body_errors": 12,
+    "margin_words": 95,
+    "margin_errors": 22,
+    "pages": 10,
+    "fields": 30,
+    "field_errors": 1,
+    "cells": 12,
+    "cell_errors": 0,
+    "unlocated": 0,
+    "alerts": 1,
+    "matched": 1,
+    "missed": 0,
+    "other_alerts": 0,
+    "missing_pages": 0,
+    "gaps": 0,
+    "conversion_notices": 0
+  },
+  "by_kind": {
+    "digital": {
+      "body_words": 170,
+      "body_errors": 6,
+      "margin_words": 19,
+      "margin_errors": 1,
+      "pages": 2,
+      "fields": 8,
+      "field_errors": 1,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 1,
+      "matched": 1,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "scan": {
+      "body_words": 105,
+      "body_errors": 5,
+      "margin_words": 19,
+      "margin_errors": 2,
+      "pages": 2,
+      "fields": 8,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "form": {
+      "body_words": 65,
+      "body_errors": 0,
+      "margin_words": 19,
+      "margin_errors": 7,
+      "pages": 2,
+      "fields": 8,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "table": {
+      "body_words": 78,
+      "body_errors": 1,
+      "margin_words": 19,
+      "margin_errors": 6,
+      "pages": 2,
+      "fields": 0,
+      "field_errors": 0,
+      "cells": 12,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "notes": {
+      "body_words": 88,
+      "body_errors": 0,
+      "margin_words": 19,
+      "margin_errors": 6,
+      "pages": 2,
+      "fields": 6,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    }
+  },
+  "pdf_table": {
+    "cells": 12,
+    "cell_errors": 0,
+    "matched": 0,
+    "missed": 0,
+    "other_alerts": 0,
+    "checked": 12
+  },
+  "audit_seconds": 0.007,
+  "conversion_seconds": 42.215,
+  "peak_bytes": 4060712056,
+  "documents": [
+    {
+      "name": "canotaje",
+      "conversion": {
+        "seconds": 20.897,
+        "peak_bytes": 4060089488
+      },
+      "audit_seconds": 0.004,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "oficios",
+      "conversion": {
+        "seconds": 21.318,
+        "peak_bytes": 4060712056
+      },
+      "audit_seconds": 0.003,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 0,
+        "matched": 0,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    }
+  ]
+}

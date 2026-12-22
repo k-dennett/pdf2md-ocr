@@ -1,0 +1,83 @@
+{
+  "versions": {
+    "before": "pdf2md-ocr 0.7.0",
+    "after": "pdf2md-ocr 1.0.0"
+  },
+  "measurements": [
+    {
+      "pages": 1,
+      "before": {
+        "startup_seconds": 0.15,
+        "seconds": 2.867,
+        "peak_bytes": 295273672
+      },
+      "after": {
+        "startup_seconds": 0.101,
+        "seconds": 0.123,
+        "peak_bytes": 27345544
+      },
+      "identical": true
+    },
+    {
+      "pages": 2,
+      "after": {
+        "startup_seconds": 0.09,
+        "seconds": 0.115,
+        "peak_bytes": 28164720
+      },
+      "before": {
+        "startup_seconds": 0.097,
+        "seconds": 2.465,
+        "peak_bytes": 296699104
+      },
+      "identical": true
+    },
+    {
+      "pages": 3,
+      "before": {
+        "startup_seconds": 0.141,
+        "seconds": 3.421,
+        "peak_bytes": 298517704
+      },
+      "after": {
+        "startup_seconds": 0.28,
+        "seconds": 0.335,
+        "peak_bytes": 28279456
+      },
+      "identical": true
+    },
+    {
+      "pages": 4,
+      "after": {
+        "startup_seconds": 0.331,
+        "seconds": 0.383,
+        "peak_bytes": 28541552
+      },
+      "before": {
+        "startup_seconds": 0.222,
+        "seconds": 3.995,
+        "peak_bytes": 301810888
+      },
+      "identical": true
+    },
+    {
+      "pages": 5,
+      "before": {
+        "startup_seconds": 0.179,
+        "seconds": 3.932,
+        "peak_bytes": 302384304
+      },
+      "after": {
+        "startup_seconds": 0.239,
+        "seconds": 0.328,
+        "peak_bytes": 30671472
+      },
+      "identical": true
+    }
+  ],
+  "system": [
+    "Darwin",
+    "27.3",
+    "arm64"
+  ]
+}

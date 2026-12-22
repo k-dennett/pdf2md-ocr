@@ -1,0 +1,175 @@
+{
+  "metrics_version": 1,
+  "split": "confirmacion",
+  "label": "Docling 2.150.0 (Apple Vision)",
+  "corpus": "cbe663efa1ab7b058fe79d8d271275724a67761418b9e5ed92212e0882408e9d",
+  "engine": "docling",
+  "system": [
+    "Darwin",
+    "27.3",
+    "arm64"
+  ],
+  "python": "3.12.12",
+  "auditor": "1.0.0",
+  "total": {
+    "body_words": 506,
+    "body_errors": 15,
+    "margin_words": 95,
+    "margin_errors": 0,
+    "pages": 10,
+    "fields": 30,
+    "field_errors": 0,
+    "cells": 12,
+    "cell_errors": 12,
+    "unlocated": 12,
+    "alerts": 12,
+    "matched": 12,
+    "missed": 0,
+    "other_alerts": 0,
+    "missing_pages": 0,
+    "gaps": 2,
+    "conversion_notices": 0
+  },
+  "by_kind": {
+    "digital": {
+      "body_words": 170,
+      "body_errors": 0,
+      "margin_words": 19,
+      "margin_errors": 0,
+      "pages": 2,
+      "fields": 8,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "scan": {
+      "body_words": 105,
+      "body_errors": 0,
+      "margin_words": 19,
+      "margin_errors": 0,
+      "pages": 2,
+      "fields": 8,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "form": {
+      "body_words": 65,
+      "body_errors": 0,
+      "margin_words": 19,
+      "margin_errors": 0,
+      "pages": 2,
+      "fields": 8,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 2,
+      "conversion_notices": 0
+    },
+    "table": {
+      "body_words": 78,
+      "body_errors": 15,
+      "margin_words": 19,
+      "margin_errors": 0,
+      "pages": 2,
+      "fields": 0,
+      "field_errors": 0,
+      "cells": 12,
+      "cell_errors": 12,
+      "unlocated": 12,
+      "alerts": 12,
+      "matched": 12,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    },
+    "notes": {
+      "body_words": 88,
+      "body_errors": 0,
+      "margin_words": 19,
+      "margin_errors": 0,
+      "pages": 2,
+      "fields": 6,
+      "field_errors": 0,
+      "cells": 0,
+      "cell_errors": 0,
+      "unlocated": 0,
+      "alerts": 0,
+      "matched": 0,
+      "missed": 0,
+      "other_alerts": 0,
+      "missing_pages": 0,
+      "gaps": 0,
+      "conversion_notices": 0
+    }
+  },
+  "pdf_table": {
+    "cells": 12,
+    "cell_errors": 12,
+    "matched": 12,
+    "missed": 0,
+    "other_alerts": 0,
+    "checked": 12
+  },
+  "audit_seconds": 0.0068,
+  "conversion_seconds": 14.033,
+  "peak_bytes": 3503770072,
+  "documents": [
+    {
+      "name": "canotaje",
+      "conversion": {
+        "seconds": 8.369,
+        "peak_bytes": 3503770072
+      },
+      "audit_seconds": 0.0043,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 6,
+        "matched": 6,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    },
+    {
+      "name": "oficios",
+      "conversion": {
+        "seconds": 5.664,
+        "peak_bytes": 3497429440
+      },
+      "audit_seconds": 0.0025,
+      "pdf_table": {
+        "cells": 6,
+        "cell_errors": 6,
+        "matched": 6,
+        "missed": 0,
+        "other_alerts": 0,
+        "checked": 6
+      }
+    }
+  ]
+}
