@@ -2,7 +2,7 @@
 
 El objetivo es obtener y mantener colecciones de PDF en Markdown, detectar pérdidas de contenido y comprobar cifras o citas frente al original. La conversión se ejecuta en Mac con Apple Silicon. La revisión de los archivos existentes funciona también en Linux.
 
-**Versión 1.0.0 en preparación.** [Qué se puede comprobar](EVALUACION.md) · [Cuándo elegir este proyecto](COMPARACION.md) · [Cómo actualizar](COMPATIBILIDAD.md) · [Historial de cambios](CHANGELOG.md).
+**Versión actual · 1.0.0.** [Qué se puede comprobar](EVALUACION.md) · [Cuándo elegir este proyecto](COMPARACION.md) · [Cómo actualizar](COMPATIBILIDAD.md) · [Historial de cambios](CHANGELOG.md).
 
 ## 0.2.0 · Revisión y recuperación de contenido
 

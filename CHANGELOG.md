@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## 1.0.0 — En preparación
+## 1.0.0 — 22 de diciembre de 2026
 
 - [Evaluación reproducible en español](EVALUACION.md) con 60 páginas ficticias, transcripciones, errores conocidos y comparación por versión. Los [resultados frente a Docling y maehr/pdf2md](COMPARACION.md) se pueden comprobar sin descargar modelos.
 - Revisión de Markdown existente en Mac y Linux. Se aceptan las marcas de página completa de maehr/pdf2md. `--check-paragraphs` busca posibles omisiones y traslados. `--fail-on` permite detener una entrega por pendientes sin resolver.
