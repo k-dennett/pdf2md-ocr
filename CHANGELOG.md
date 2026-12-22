@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## 0.6.0 — En preparación
+## 0.6.0 — 22 de diciembre de 2026
 
 - [Trazabilidad y exportación JSON](EXPORT.md) con `--audit` y `--export-json`. Cada párrafo, tabla, celda y figura conserva su documento y página. Las ubicaciones ambiguas se señalan para revisión.
 - [Ejemplo para localizar una cita o una celda](examples/locate.py) y guardar el recorte del PDF original.
