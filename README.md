@@ -2,7 +2,7 @@
 
 Convierte PDF escaneados o digitales a Markdown en un **Mac con Apple Silicon**. Procesa una página o una carpeta completa y obtén dos versiones en una sola pasada, una de texto y otra con imágenes. Los documentos se procesan en tu Mac.
 
-[Instalación](#instalación) · [Qué modelo elegir](#qué-modelo-elegir) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [English](README.en.md)
+[Instalación](#instalación) · [Qué modelo elegir](#qué-modelo-elegir) · [Revisar el resultado](#revisar-el-resultado) · [Pruebas de OCR](#qué-tan-bueno-es-el-ocr) · [Hoja de ruta](ROADMAP.md) · [English](README.en.md)
 
 ## Qué aporta frente a Docling
 
@@ -77,6 +77,27 @@ pdf2md-ocr --list-models
 
 Al abrir otra terminal, vuelve a la carpeta del proyecto y ejecuta `source .venv/bin/activate`.
 
+### Actualizar desde la versión 0.1.0
+
+En la carpeta con el código actualizado, activa el entorno y reinstala el programa. Si instalaste con uv, usa `uv pip install .` en lugar de la segunda línea.
+
+```sh
+source .venv/bin/activate
+python -m pip install --upgrade .
+pdf2md-ocr --version
+```
+
+Comprueba que aparezca `pdf2md-ocr 0.2.0`. Antes de actualizar una colección, ejecuta tu comando habitual con `--dry-run --verbose`. Los PDF sencillos ahora pueden leerse directamente y ese cambio de método puede reemplazar resultados.
+
+Si una conversión antigua se omite y aparece **Sin revisión previa**, usa otra carpeta para obtener el informe sin tocar tus ediciones. Puedes probarlo con la ficha de ejemplo.
+
+```sh
+pdf2md-ocr --input examples/sample.pdf --output output_markdown/prueba-0.2.0 \
+  --model granite-docling --quality-report --page-markers
+```
+
+Abre `output_markdown/prueba-0.2.0/reports/with-images/sample.revision.md` y compara los avisos con la ficha original.
+
 ## Primera conversión
 
 **Con 8 GB o si prefieres una descarga pequeña**, prueba Granite Docling.
@@ -99,6 +120,8 @@ pdf2md-ocr --input examples/sample.pdf
 |---|---|
 | `output_markdown/text/sample.md` | Texto y tablas con un marcador donde se detectó una imagen |
 | `output_markdown/with-images/sample.md` | El mismo documento con las imágenes detectadas incrustadas |
+
+Para ver la ficha, ejecuta `open output_markdown/with-images/`. En Finder, haz clic derecho en `sample.md` y elige **Abrir con → FluxMarkdown** u otro visor que muestre imágenes incrustadas. Compara la ilustración de la planta y las tres filas de la tabla con el [PDF original](examples/sample.pdf).
 
 ### Preparar el Mac para trabajar sin conexión
 
@@ -126,7 +149,67 @@ Sin `--input`, el programa busca PDF en `input_pdfs/`. Para una sola página usa
 
 **PDF con texto seleccionable.** En el modo automático se lee el texto directamente si todas las páginas elegidas tienen una estructura sencilla. Si alguna parece un escaneo o tiene una composición compleja, el modelo procesa todo el rango. Para recuperar mejor títulos o tablas, prueba `--mode ocr`.
 
-**Al repetir el comando**, se omiten los resultados al día. Si falta una versión, se genera solo esa. Cambiar el PDF, el método o el modelo de OCR utilizado puede reemplazar archivos. Guarda tus ediciones aparte y usa otro `--output` para comparar modelos. Con `--force` puedes regenerar los resultados solicitados.
+**Al repetir el comando**, se omiten los resultados al día. Si falta una versión, se genera solo esa. Los archivos pueden reemplazarse si cambias el PDF, el método, cualquiera de los modelos o las opciones `--page-markers` y `--include-margins`. Guarda tus ediciones aparte y usa otro `--output` para comparar versiones. Con `--force` puedes regenerar los resultados solicitados.
+
+## Revisar el resultado
+
+Cada conversión revisa las páginas automáticamente. La terminal avisa si detecta repeticiones, posibles cortes de texto, tablas sin reconstruir o imágenes completamente negras o blancas. En páginas escaneadas también señala zonas visibles que podrían haber quedado fuera del reconocimiento. Una ilustración o un fondo oscuro pueden provocar este aviso.
+
+**Imágenes y formularios.** En `with-images/`, el programa deja un pequeño margen alrededor de cada figura cuando dispone de la página escaneada. Si hay trazos en bordes opuestos del recorte, comprueba que la imagen esté completa. Las leyendas se conservan y se omiten las etiquetas automáticas del modelo, como «Bar chart».
+
+**Firmas.** Si los trazos continúan por arriba y por abajo de una imagen, el programa intenta ampliar el recorte hasta donde terminan. Cuando la firma cruza un párrafo o una lista, también puede verse parte de ese texto en la imagen. Si el informe sigue señalando bordes cortados, consulta el PDF.
+
+**Tablas.** Si una tabla quedó vacía, perdió la mayoría de sus filas o se convirtió en texto suelto, el programa intenta incluir un recorte del PDF. También busca cuadrículas grandes que el OCR haya pasado por alto. Los recortes cuentan como imágenes en el informe.
+
+- En formularios con filas numeradas en blanco, el OCR puede repetir un rótulo en todas las columnas de una celda combinada. El Markdown muestra ese rótulo una sola vez. Si el informe indica **Formulario editable con recorte de referencia**, compara los rótulos con la imagen que acompaña a la tabla. Pueden contener errores de lectura.
+- Si una columna repite el mismo texto en filas casi vacías y la cuadrícula del PDF tiene menos filas, la versión con imágenes puede mostrar solo el recorte de esa tabla. Para consultar también la transcripción dudosa, usa `--format both` y busca el archivo en `text/`.
+- Comprueba nombres, cifras, firmas y párrafos cercanos. Una tabla sin bordes o inclinada puede quedar incompleta incluso si aparece una imagen.
+
+**Formato del Markdown.** El OCR recupera leyendas numeradas cuando puede asociarlas a una sola figura o tabla, corrige viñetas duplicadas y agrupa sublistas cuando se repite el mismo patrón. Si identifica una llamada y su nota al pie en la misma página, muestra el número en superíndice en ambas. Busca **Cambios de formato** en el informe para ver dónde se aplicaron estos ajustes.
+
+**Títulos e índice.** Abre el índice del visor para navegar por los apartados. El programa marca como títulos los apartados con letras y subapartados numerados cuando forman una secuencia clara. Si detecta una línea aislada que el OCR omitió cerca de un formulario, vuelve a leer esa zona con el mismo modelo. Añade el título cuando reconoce su numeración y puede ubicar el párrafo siguiente. Al convertir solo unas páginas puede faltar el contexto para reconocer la secuencia.
+
+Este ejemplo convierte un PDF que está fuera del proyecto y guarda solo la versión con imágenes y su informe. Sustituye `$HOME/Documents/Circular.pdf` por la ruta de tu archivo y conserva las comillas.
+
+```sh
+pdf2md-ocr \
+  --input "$HOME/Documents/Circular.pdf" \
+  --output resultados \
+  --format images \
+  --quality-report \
+  --page-markers
+```
+
+1. Abre la carpeta con `open resultados/`. Consulta `reports/with-images/Circular.revision.md` para identificar las páginas que conviene revisar. El resumen muestra cuánto tardaron la lectura principal, la segunda lectura si se usó y la revisión con el guardado. También puedes ver estos tiempos en la terminal con `--verbose`. Si generas la versión de texto, su informe queda en `reports/text/`.
+2. Abre `with-images/Circular.md` en un editor de texto. Con `--page-markers`, puedes buscar, por ejemplo, `<!-- Página 25 -->`. Estos comentarios conservan la numeración del PDF y son invisibles en la vista renderizada.
+3. Compara las páginas señaladas con el PDF. Revisa también nombres, cifras, notas al pie y tablas. **Puede haber omisiones o errores incluso si no aparecen avisos.**
+
+Si falta un aviso, el título de una figura o una referencia, prueba `--include-margins` con otra carpeta de salida. Incluye los elementos que Docling reconoció como encabezados y pies de página. Puede añadir números de página o repetir títulos.
+
+Al repetir el comando verás los avisos guardados de los archivos que se omiten por estar al día, incluso con `--dry-run`. Si ya hay una revisión guardada, puedes añadir `--quality-report` al comando de conversión para generar el informe sin repetir el OCR. El informe describe la conversión original y no evalúa tus ediciones posteriores.
+
+Para aplicar estas mejoras a un PDF que ya convertiste, elige una carpeta nueva con `--output` o usa `--force` si quieres reemplazar los archivos existentes.
+
+### Recuperar texto con un segundo modelo
+
+Si el OCR se interrumpe, repite una línea o deja zonas sin leer, añade `--fallback-model` con un modelo distinto del principal. En un Mac con 16 GB o más puedes probar esta combinación. Cambia la ruta por la de tu PDF.
+
+```sh
+pdf2md-ocr \
+  --input "$HOME/Documents/Circular.pdf" \
+  --output resultados-segunda-lectura \
+  --model granite-docling --fallback-model unlimited-ocr-2 \
+  --format images --quality-report --page-markers
+```
+
+Granite procesa el documento y Unlimited-OCR 2 vuelve a leer solo las páginas con indicios de pérdida de texto. La primera vez que se necesite el segundo modelo, puede descargarse. La lectura directa de PDF con texto sencillo sigue sin usar OCR.
+
+Abre el informe en `resultados-segunda-lectura/reports/with-images/`. En **Segunda lectura** verás qué páginas se intentaron recuperar y el resultado de cada una.
+
+- Si Granite o SmolDocling solo repite una misma línea y deja de avanzar por la página, el programa puede detener esa lectura y pasar la página al segundo modelo. Esto requiere `--fallback-model`.
+- Si el segundo modelo recupera el texto completo de un encabezado o pie omitido, el informe lo indica en **Segunda lectura** y retira ese aviso.
+- El programa puede añadir párrafos al inicio o al final de una página, o recuperar el texto de una página vacía o atrapada en una repetición. Conserva las imágenes de la primera lectura. Si la mejora es dudosa, mantiene la versión inicial.
+- Si falla el segundo modelo, se guarda la primera lectura de las páginas afectadas. Al repetir el comando se vuelve a procesar el PDF pendiente.
 
 ## Qué tan bueno es el OCR
 
@@ -134,13 +217,13 @@ Sin `--input`, el programa busca PDF en `input_pdfs/`. Para una sola página usa
 
 Convertimos tres PDF de una página en un **M4 con 16 GB**. Usamos la ficha de ciencias, una carta y un comprobante inclinado de bajo contraste. Medimos la conversión completa de los tres documentos, incluida la carga del modelo y las dos versiones de Markdown, sin contar la descarga.
 
-| Modelo disponible | Descarga | Pico de memoria | Tiempo del lote | Errores en 316 palabras y números |
+| Modelo disponible | Descarga | Pico de memoria | Tiempo del lote | Diferencias en 316 palabras y números |
 |---|---:|---:|---:|---:|
 | [Unlimited-OCR 2](https://huggingface.co/mlx-community/Unlimited-OCR-2-bf16) | 6,85 GB | 10,3 GB | 38,0 s | 11 |
 | [Granite Docling 258M](https://huggingface.co/ibm-granite/granite-docling-258M-mlx) | 640 MB | 3,0 GB | 16,1 s | 12 |
 | [SmolDocling 256M](https://huggingface.co/docling-project/SmolDocling-256M-preview-mlx-bf16) | 518 MB | 2,8 GB | 15,9 s | 14 |
 
-**Granite Docling** tardó menos de la mitad que Unlimited-OCR 2 y cometió un error más. Solo **Unlimited-OCR 2** escribió «Ñuñoa» correctamente. Los tres recuperaron las tres filas de la tabla y omitieron el encabezado y el pie de la ficha. Compara nombres, cifras y tablas con el original antes de usar el resultado.
+**Granite Docling** tardó menos de la mitad que Unlimited-OCR 2 y tuvo una diferencia más. Solo **Unlimited-OCR 2** escribió «Ñuñoa» correctamente. Los tres recuperaron las tres filas de la tabla. En los tres casos, 11 diferencias corresponden al encabezado y al pie de la ficha, excluidos de la salida predeterminada. Para evaluar la página completa, repite la prueba con `--include-margins`.
 
 Usamos la mediana de tres rondas y el mayor consumo del proceso observado en macOS. Contamos palabras y números omitidos, añadidos o cambiados, incluidas las tildes. Es una muestra pequeña con datos ficticios. [Cómo repetir la prueba](CONTRIBUTING.md#comparar-los-modelos).
 

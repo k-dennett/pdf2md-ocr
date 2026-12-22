@@ -8,7 +8,7 @@ Incluye la versión de `pdf2md-ocr --version`, las versiones de macOS y Python, 
 
 ## Ejecutar las pruebas
 
-Desde la raíz del proyecto, puedes probar la interfaz y la detección de texto sin GPU ni descargas de modelos. Estas pruebas simulan el OCR. La prueba de integración de lectura directa solo se ejecuta si Docling está instalado.
+Desde la raíz del proyecto, puedes probar la interfaz y la detección de texto sin GPU ni descargas de modelos. Estas pruebas simulan el OCR. El entorno ligero omite las pruebas que requieren Docling u otras dependencias de la instalación completa.
 
 ```sh
 python3.12 -m venv .venv-test
@@ -23,6 +23,8 @@ deactivate
 ## Verificar la conversión en un Mac
 
 Sigue la [guía de instalación](README.md#instalación) o la [versión en inglés](README.en.md#install). Para probar cambios del código sin reinstalar, usa `python -m pip install -e .` o `uv pip install -e .` en el entorno completo.
+
+Con el entorno completo, ejecuta `HF_HUB_OFFLINE=1 python -m unittest discover -s tests -v`. Comprueba que no haya errores ni pruebas omitidas. El flujo de macOS en GitHub Actions también verifica el paquete instalado y la versión de la interfaz de terminal. Para probar el OCR real se necesita Metal y el modelo descargado.
 
 ```sh
 pdf2md-ocr --doctor
@@ -45,6 +47,15 @@ python benchmarks/compare.py
 
 Si tienes 8 GB de memoria, descarga solo Granite Docling y ejecuta `python benchmarks/compare.py --model granite-docling --runs 1`.
 
+La prueba predeterminada reproduce las condiciones de la tabla del README. La referencia incluye 11 palabras y números del encabezado y el pie de la ficha que la exportación predeterminada omite. Para medir el efecto de incluir los márgenes, ejecuta las dos variantes con el mismo modelo.
+
+```sh
+python benchmarks/compare.py --model granite-docling --runs 1
+python benchmarks/compare.py --model granite-docling --runs 1 --include-margins
+```
+
+Compara por separado las diferencias de la ficha, la carta y el comprobante. Las cifras de la tabla del README corresponden a la primera variante con tres rondas.
+
 El [programa de prueba](benchmarks/compare.py) usa la ficha de ciencias del repositorio y genera una carta y un comprobante ficticios como PDF de imagen en una carpeta temporal. Cada ronda inicia un proceso por modelo, fuerza el OCR de las tres páginas y guarda ambas versiones. El orden de los modelos rota entre las tres rondas. Los documentos del usuario quedan fuera de la prueba.
 
 - **Tiempo.** Se informa la mediana del tiempo total de los tres PDF, desde el inicio del proceso hasta su salida, con los modelos ya descargados.
@@ -62,5 +73,7 @@ La medición publicada se realizó en un Apple M4 con 16 GB, macOS 27.3, Python 
 Los conteos coincidieron en las tres rondas. La prueba de IBM que aparece en el README tiene su propia metodología y un conjunto distinto de documentos.
 
 ## Proponer cambios
+
+Consulta la [hoja de ruta](ROADMAP.md) para ubicar la mejora y ver cómo comprobarla.
 
 Incluye una prueba que reproduzca el problema corregido. Mantén sincronizadas las guías en español e inglés. Revisa `git diff --cached` y deja fuera documentos personales, modelos, registros y resultados generados.

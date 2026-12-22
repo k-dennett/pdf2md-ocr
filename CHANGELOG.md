@@ -1,6 +1,30 @@
 # Historial de cambios
 
-## Cambios pendientes de publicación
+## 0.2.0 — pendiente de publicación
+
+Esta versión añade [revisión por página](README.md#revisar-el-resultado) y una segunda lectura opcional para recuperar texto. Si vienes de la 0.1.0, consulta [cómo actualizar](README.md#actualizar-desde-la-versión-010) antes de regenerar documentos.
+
+### Revisión y segunda lectura
+
+- Revisión automática por página con avisos de repeticiones, posibles cortes, texto escaso e imágenes negras o blancas. Los avisos guardados vuelven a mostrarse al omitir archivos al día, incluso con `--dry-run`.
+- Informe de revisión por formato con `--quality-report` y marcas de página opcionales en el Markdown con `--page-markers`.
+- Opción `--include-margins` para conservar encabezados y pies de página reconocidos. Avisos de zonas visibles sin reconocimiento y tablas que no llegaron al Markdown.
+- [Segunda lectura opcional](README.md#recuperar-texto-con-un-segundo-modelo) con `--fallback-model` para recuperar texto en páginas con avisos. El informe indica qué cambió y qué falta revisar.
+- Con `--fallback-model`, Granite y SmolDocling pueden interrumpir una lectura que repite la misma línea en el mismo lugar para que el segundo modelo revise la página. El informe y `--verbose` muestran cuánto tardó cada lectura.
+
+### Tablas, imágenes y estructura
+
+- Detección más rápida de cuadrículas. El informe agrupa los avisos de una tabla y su recorte, distingue los recortes de referencia y retira el aviso de margen omitido cuando se recupera el texto completo.
+- Recuperación de títulos omitidos cerca de formularios y reconocimiento de apartados para el índice del visor. El informe indica en qué páginas se recuperó texto y en cuáles solo se ajustó el formato.
+- Ampliación de los recortes de firmas cuando los trazos continúan por arriba y por abajo. Se conservan los píxeles originales, incluido el texto que cruza la firma.
+- Formularios numerados con rótulos de celdas combinadas sin duplicar. La versión con imágenes añade el recorte cuando está disponible y puede mostrarlo en lugar de una tabla con filas repetidas que contradice la cuadrícula original. La versión de texto conserva la transcripción.
+- Recuperación de leyendas numeradas, niveles de listas, viñetas simples y superíndices para notas al pie. El informe identifica las páginas con cambios de formato.
+- Si una columna repite la misma etiqueta en casi todas las filas, la versión con imágenes intenta conservar también la tabla original.
+- Recuperación de tablas incompletas y cuadrículas omitidas como imágenes en `with-images/`, con aviso por página y conservación del texto reconocido.
+- Margen adaptable para figuras y firmas, con avisos de posibles bordes cortados. Se conservan las leyendas y se omiten etiquetas automáticas como «Bar chart».
+- Corrección de recortes desplazados o negros al incrustar imágenes con Granite Docling y SmolDocling.
+
+### Conversión y preparación del Mac
 
 - Guía principal en español, con [traducción al inglés](README.en.md) y recomendaciones para Mac de 8, 16 y 24 GB o más.
 - Ayuda, diagnóstico y progreso de la conversión en español.
@@ -8,7 +32,14 @@
 - Consulta de modelos con `--list-models` y descarga anticipada con `--download-model`.
 - Lectura automática de PDF con texto sencillo. Usa `--mode ocr` para procesar todas las páginas seleccionadas con el modelo.
 - Vista previa del método de conversión por archivo. Al cambiar de modelo se actualizan las versiones de OCR solicitadas.
-- Prueba reproducible de tiempo, consumo de memoria y errores de lectura en español.
+- [Prueba en español](CONTRIBUTING.md#comparar-los-modelos) con tiempos, consumo de memoria y diferencias de lectura. Permite comparar la salida predeterminada con la que incluye encabezados y pies.
+
+### Fiabilidad
+
+- Si faltan páginas del rango o se repiten en el resultado de lectura, se avisa del error y se conservan las salidas anteriores.
+- Las marcas de página conservan la sangría y los espacios de los saltos de línea en Markdown.
+- Una revisión guardada con datos inválidos se trata como no disponible y permite continuar el lote.
+- Pruebas del paquete instalado en macOS con Apple Silicon, además de las pruebas ligeras en Ubuntu.
 
 ## 0.1.0 — 17 de diciembre de 2026
 

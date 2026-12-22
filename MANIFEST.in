@@ -1,0 +1,3 @@
+include README.en.md README.es.md CHANGELOG.md CONTRIBUTING.md ROADMAP.md
+include examples/sample.pdf examples/sample.png examples/sample.md
+include benchmarks/compare.py

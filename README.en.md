@@ -1,6 +1,6 @@
 # pdf2md-ocr
 
-[Español](README.md) · [Install](#install) · [Choose a model](#choose-a-model) · [OCR benchmarks](#how-good-is-the-ocr)
+[Español](README.md) · [Install](#install) · [Choose a model](#choose-a-model) · [Review the output](#review-the-output) · [OCR benchmarks](#how-good-is-the-ocr) · [Roadmap (Spanish)](ROADMAP.md)
 
 Convert scanned or digital PDFs to Markdown on an **Apple Silicon Mac**. Process a page or a folder tree and get two versions in one pass, one with text and one with embedded images. Your documents stay on your Mac. Terminal messages are in Spanish.
 
@@ -77,6 +77,27 @@ pdf2md-ocr --list-models
 
 In a new terminal, return to the project folder and run `source .venv/bin/activate`.
 
+### Upgrade from 0.1.0
+
+From the updated project folder, activate your environment and reinstall the package. If you used uv, replace the second line with `uv pip install .`.
+
+```sh
+source .venv/bin/activate
+python -m pip install --upgrade .
+pdf2md-ocr --version
+```
+
+Check for `pdf2md-ocr 0.2.0`. Before updating a collection, add `--dry-run --verbose` to your usual command. Simple PDFs may now use direct extraction. A change in method can replace existing files.
+
+If an older conversion is skipped with **Sin revisión previa**, choose a new output folder to generate a report and preserve your edits. Try this with the sample worksheet.
+
+```sh
+pdf2md-ocr --input examples/sample.pdf --output output_markdown/prueba-0.2.0 \
+  --model granite-docling --quality-report --page-markers
+```
+
+Open `output_markdown/prueba-0.2.0/reports/with-images/sample.revision.md` and compare the warnings against the original worksheet.
+
 ## First conversion
 
 **For an 8 GB Mac or a smaller download**, try Granite Docling.
@@ -99,6 +120,8 @@ pdf2md-ocr --input examples/sample.pdf
 |---|---|
 | `output_markdown/text/sample.md` | Text and tables with placeholders for detected images |
 | `output_markdown/with-images/sample.md` | The same document with detected images embedded |
+
+To view the worksheet, run `open output_markdown/with-images/`. In Finder, right-click `sample.md` and choose **Open With → FluxMarkdown** or another viewer that supports embedded images. Compare the plant illustration and all three table rows with the [original PDF](examples/sample.pdf).
 
 ### Prepare for offline use
 
@@ -126,7 +149,67 @@ Without `--input`, the program looks in `input_pdfs/`. Use `--pages 3-3` for a s
 
 **Selectable text.** Automatic mode reads text directly when all selected pages have a simple layout. If any page looks scanned or complex, the OCR model processes the whole selection. For headings or tables, try `--mode ocr`.
 
-**Running again.** The program skips up-to-date outputs and writes only missing versions. Changing the PDF, conversion method or OCR model used can replace existing files. Keep manual edits separately and choose a different `--output` when comparing models. Use `--force` to regenerate the requested versions.
+**Running again.** The program skips up-to-date outputs and writes only missing versions. Existing files may be replaced if you change the PDF, conversion method, either OCR model, `--page-markers` or `--include-margins`. Keep manual edits separately and choose a different `--output` when comparing versions. Use `--force` to regenerate the requested versions.
+
+## Review the output
+
+Each conversion checks pages automatically. Terminal warnings flag repetition, potentially truncated text, tables that could not be reconstructed, and entirely black or white images. On scanned pages, they also flag visible areas that recognition may have missed. Illustrations or dark backgrounds can trigger this warning.
+
+**Images and forms.** In `with-images/`, the converter adds a small margin around each figure when a scan is available. If marks touch opposite edges of the crop, check that the entire figure is visible. Captions are preserved and automatic image labels such as “Bar chart” are omitted.
+
+**Signatures.** If strokes continue beyond the top and bottom of an image, the converter tries to extend the crop to their endpoints. When a signature crosses a paragraph or list, part of that text may appear in the image. Check the PDF if the report still flags clipped edges.
+
+**Tables.** If a table is empty, loses most of its rows or becomes plain text, the converter tries to include a crop from the PDF. It also looks for large grids that OCR missed. The report counts crops as images.
+
+- In forms with blank numbered rows, OCR can repeat a label across every column of a merged cell. Markdown shows that label once. When the report says **Formulario editable con recorte de referencia**, compare the labels with the image next to the editable table. The labels may contain OCR errors.
+- If one column repeats the same text in almost empty rows and the PDF grid has fewer rows, the version with images may show only the crop for that table. To keep the questionable transcription as well, use `--format both` and look in `text/`.
+- Check names, numbers, signatures and nearby paragraphs. Borderless or skewed tables can be incomplete even when a crop is available.
+
+**Markdown formatting.** OCR restores numbered captions when they match a single figure or table, removes duplicate bullets and groups nested lists when a pattern repeats. When a footnote reference and its note can be paired on the same page, both numbers appear in superscript. Look for **Cambios de formato** in the report to see which pages changed.
+
+**Headings and navigation.** Open the outline in your viewer to navigate between sections. The converter marks lettered sections and numbered subsections as headings when they follow a clear sequence. If OCR skips an isolated line near a form, the converter can read that area again with the same model. It inserts a heading when it recognizes the section marker and can locate the following paragraph. Converting only a few pages may leave too little context to identify the sequence.
+
+This example converts a PDF outside the project and saves just the version with images and its report. Replace `$HOME/Documents/Circular.pdf` with your file's path and keep the quotes.
+
+```sh
+pdf2md-ocr \
+  --input "$HOME/Documents/Circular.pdf" \
+  --output results \
+  --format images \
+  --quality-report \
+  --page-markers
+```
+
+1. Open the folder with `open results/`. Check `reports/with-images/Circular.revision.md` for pages to review. The summary shows time spent on the first reading, the second reading if used, and review and saving. Use `--verbose` to see these times in the terminal. If you also generate the text version, its report goes in `reports/text/`.
+2. Open `with-images/Circular.md` in a text editor. With `--page-markers`, you can search for a particular page, for example `<!-- Página 25 -->`. These comments preserve the PDF page numbers and stay hidden in rendered Markdown.
+3. Compare the flagged pages with the PDF. Also check names, figures, footnotes and tables. **There may be omissions or mistakes even if no warnings appear.**
+
+If a notice, figure title or reference is missing, try `--include-margins` with a different output folder. It includes items Docling recognized as page headers or footers. It can add page numbers or repeated titles.
+
+Repeating the command shows saved warnings for up-to-date files the program skips, even with `--dry-run`. If the results of the checks are already on file, add `--quality-report` to the conversion command to generate a report without repeating OCR. The report describes the original conversion and does not assess later manual edits.
+
+To apply these improvements to a PDF you already converted, choose a new folder with `--output` or use `--force` if you want to replace the existing files.
+
+### Recover text with a second model
+
+If OCR stops early, repeats a line or misses part of a page, add `--fallback-model` and choose a different model. Try this combination on a Mac with at least 16 GB of memory. Replace the path with your own PDF.
+
+```sh
+pdf2md-ocr \
+  --input "$HOME/Documents/Circular.pdf" \
+  --output second-pass \
+  --model granite-docling --fallback-model unlimited-ocr-2 \
+  --format images --quality-report --page-markers
+```
+
+Granite processes the document. Unlimited-OCR 2 reads only those pages that show signs of missing text. The second model may download the first time it is needed. Direct text extraction from simple PDFs still skips OCR.
+
+Open the report in `second-pass/reports/with-images/`. The **Segunda lectura** section lists each page the program tried to recover and the outcome.
+
+- If Granite or SmolDocling keeps repeating a single line at the same position, the converter can stop that reading early and send the page to the second model. This requires `--fallback-model`.
+- When the second model recovers the full text of an omitted header or footer, the report records the recovery under **Segunda lectura** and clears the warning.
+- The program can add missing paragraphs at the beginning or end of a page or recover text from an empty page or one stuck in a loop. It preserves images from the first pass. When the improvement is uncertain, it keeps the first reading.
+- If the second model fails, the program saves the first reading of the affected pages. Repeating the command processes the pending PDF again.
 
 ## How good is the OCR?
 
@@ -134,13 +217,13 @@ Without `--input`, the program looks in `input_pdfs/`. Use `--pages 3-3` for a s
 
 We converted three one-page PDFs on a **16 GB M4**. The batch included the science worksheet, a letter and a tilted, low-contrast receipt. Timing covers the complete batch, including model loading and both Markdown versions, with downloads excluded.
 
-| Available model | Download | Peak memory | Batch time | Errors in 316 words and numbers |
+| Available model | Download | Peak memory | Batch time | Differences in 316 words and numbers |
 |---|---:|---:|---:|---:|
 | [Unlimited-OCR 2](https://huggingface.co/mlx-community/Unlimited-OCR-2-bf16) | 6.85 GB | 10.3 GB | 38.0 s | 11 |
 | [Granite Docling 258M](https://huggingface.co/ibm-granite/granite-docling-258M-mlx) | 640 MB | 3.0 GB | 16.1 s | 12 |
 | [SmolDocling 256M](https://huggingface.co/docling-project/SmolDocling-256M-preview-mlx-bf16) | 518 MB | 2.8 GB | 15.9 s | 14 |
 
-**Granite Docling** took less than half the time of Unlimited-OCR 2 and made one more error. Only **Unlimited-OCR 2** spelled “Ñuñoa” correctly. All three recovered the three data rows and omitted the worksheet header and footer. Check names, figures and tables against the original.
+**Granite Docling** took less than half the time of Unlimited-OCR 2 and had one more difference. Only **Unlimited-OCR 2** spelled “Ñuñoa” correctly. All three recovered the three data rows. For each model, 11 differences came from the worksheet header and footer excluded by the default export. To evaluate the full page, repeat the benchmark with `--include-margins`.
 
 The table shows medians across three rounds and the highest process memory footprint observed on macOS. We counted missing, extra and changed words or numbers, including accent errors. This is a small sample using fictional data. [Reproduce the test](CONTRIBUTING.md#comparar-los-modelos).
 
