@@ -45,7 +45,7 @@ function valid(p, issue, entry) {
   if (entry.action === "confirm") return true;
   if (entry.action !== "correct" || typeof entry.old !== "string" ||
       typeof entry.value !== "string" || !entry.value.trim() || entry.value === entry.old ||
-      /⟦Imagen [0-9]+⟧|<!--\s*Página|\r|\0/i.test(entry.value) ||
+      /⟦Imagen [0-9]+⟧|<!--\s*(?:Página|pdf-page:)|\r|\0/i.test(entry.value) ||
       (!entry.old && p.text.trim()) || !Number.isSafeInteger(entry.start) || entry.start < 0) return false;
   const start = Array.from(p.text).slice(0, entry.start).join("").length;
   const end = start + entry.old.length;
@@ -456,18 +456,58 @@ on("download", () => {
   });
   download(doc.bom+parts.join("").replace(/\n/g,doc.newline), doc.filename.replace(/\.md$/i,".revisado.md"), "text/markdown;charset=utf-8");
 });
-on("manage", () => {
+function decisionSummary() {
   const n = countSaved();
   withText("summary", n === 1 ? "1 decisión vigente." : n+" decisiones vigentes.");
+}
+on("manage", () => {
+  decisionSummary();
   withText("storage", storageOK ? "Las decisiones se guardan en este navegador para esta ruta del informe. Descarga el Markdown para obtener una copia revisada del documento activo." :
     "El almacenamiento local no está disponible. Exporta antes de cerrar.");
   withText("import-status","");
   $("decisions").showModal();
 });
 on("close", () => $("decisions").close());
+// Time is local to this visit. Never infer work from stored or imported decisions.
+let measured = 0, since = null, timer = null;
+function milliseconds() {
+  return measured + (since === null ? 0 : performance.now() - since);
+}
+function displayTime() {
+  const seconds = Math.floor(milliseconds() / 1000);
+  const two = x => String(x).padStart(2, "0");
+  withText("elapsed", two(Math.floor(seconds / 60)) + ":" + two(seconds % 60));
+}
+function toggleTimer() {
+  if (since !== null) {
+    measured = milliseconds();
+    since = null;
+    clearInterval(timer);
+    withText("timer-toggle","Reanudar");
+  } else {
+    since = performance.now();
+    timer = setInterval(displayTime, 1000);
+    withText("timer-toggle","Pausar");
+    $("timer-reset").disabled = false;
+  }
+  displayTime();
+}
+on("timer-toggle", toggleTimer);
+on("timer-reset", () => {
+  if (since !== null) toggleTimer();
+  measured = 0;
+  withText("timer-toggle","Medir revisión");
+  $("timer-reset").disabled = true;
+  displayTime();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && since !== null) toggleTimer();
+});
 on("export", () => {
   const validRecords = Object.fromEntries(Object.entries(records).filter(([key]) => issues.has(key) && decision(issues.get(key)[1])));
-  download(JSON.stringify({version:1,decisions:validRecords},null,2),"decisiones.json","application/json");
+  const exported = {version:1,decisions:validRecords};
+  if (since !== null || measured > 0) exported.review_seconds = Math.round(milliseconds() / 100) / 10;
+  download(JSON.stringify(exported,null,2),"decisiones.json","application/json");
 });
 on("import", () => $("upload").click());
 $("upload").onchange = async () => {
@@ -481,7 +521,7 @@ $("upload").onchange = async () => {
     markStale();
     persist();
     refresh();
-    withText("summary",countSaved()+" decisiones vigentes.");
+    decisionSummary();
     withText("import-status","Compatibles " + count + " · Por revisar " + stale + " · Fuera de la selección " + outside);
   } catch {
     withText("import-status","No se pudo importar. Revisa el formato y las correcciones superpuestas.");

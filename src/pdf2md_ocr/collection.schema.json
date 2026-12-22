@@ -154,6 +154,14 @@
           "properties": {
             "type": {"const":"table"},
             "regular": {"type":"boolean"},
+            "possible_continuation": {
+              "type": "object",
+              "properties": {
+                "previous_id": {"type":"string","minLength":1},
+                "kind": {"enum":["repeated_header","split_row","changed_columns"]}
+              },
+              "required": ["previous_id","kind"]
+            },
             "cells": {"type":"array","items":{"$ref":"#/$defs/cell"}}
           },
           "required": ["type","regular","cells"]

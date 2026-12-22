@@ -167,6 +167,37 @@ def _label_columns(table: _Table) -> tuple[int, ...]:
     return (first,)
 
 
+def _displaced_rows(left, right):
+    """Identify a displaced text label only when it accounts for every row uniquely."""
+    if (len(left.rows) != len(right.rows) or len(left.rows) < 2 or len(left.headers) < 3
+            or len(set(right.schema)) != len(right.headers) or not all(right.headers)):
+        return None
+    labels = _label_columns(right)
+    if len(labels) != 1:
+        return None
+    j = labels[0]
+    i = [_key(s) for s in left.headers].index(_key(right.headers[j]))
+    names = {}
+    for row in right.rows:
+        name = _key(row[j])
+        if not re.fullmatch(r"[^\W\d_]+(?: [^\W\d_]+)*", name) or name in names:
+            return None
+        if not all(_quantity(value) is not None for k, value in enumerate(row) if k != j):
+            return None
+        names[name] = row
+    pairs = []
+    for row in left.rows:
+        # A label can share its cell with a quantity. Never infer the row
+        # from position or from the quantities we are trying to verify.
+        label = " ".join(token for cell in row for token in _key(cell).split()
+                         if not re.fullmatch(r"[+-]?\d+(?:[.,]\d+)*", token))
+        match = names.pop(label, None)
+        if match is None:
+            return None
+        pairs.append((row, match))
+    return (i,), (j,), pairs
+
+
 def _compare(left: _Table, right: _Table) -> tuple[list[Difference], int]:
     if not left.regular or not right.regular:
         return [_warning(left, right, "filas con distinto número de celdas")], 0
@@ -176,8 +207,6 @@ def _compare(left: _Table, right: _Table) -> tuple[list[Difference], int]:
     counts = Counter(headers)
     other = {_key(name): i for i, name in enumerate(right.headers)}
     labels = _label_columns(left)
-    if not labels and (len(left.rows) != 1 or len(right.rows) != 1 or _label_columns(right)):
-        return [_warning(left, right, "faltan rótulos de fila")], 0
     if any(counts[headers[i]] != 1 for i in labels):
         return [_warning(left, right, "encabezado de fila repetido")], 0
     indices = tuple(other[headers[i]] for i in labels)
@@ -192,8 +221,17 @@ def _compare(left: _Table, right: _Table) -> tuple[list[Difference], int]:
             pairs.append((row, rows[key][0]))
 
     differences = []
+    displaced = None
     if not len(pairs) == len(left.rows) == len(right.rows):
-        differences.append(_warning(left, right, "filas sin correspondencia única"))
+        displaced = _displaced_rows(left, right)
+        if displaced:
+            labels, indices, pairs = displaced
+        elif not labels:
+            return [_warning(left, right, "faltan rótulos de fila")], 0
+        else:
+            differences.append(_warning(left, right, "filas sin correspondencia única"))
+    elif not labels and _label_columns(right):
+        return [_warning(left, right, "faltan rótulos de fila")], 0
     columns = [
         (i, other[name]) for i, name in enumerate(headers)
         if i not in labels and name and counts[name] == 1
@@ -208,7 +246,7 @@ def _compare(left: _Table, right: _Table) -> tuple[list[Difference], int]:
                 continue
             checked += 1
             if a != b:
-                name = " / ".join(row[k] for k in labels) or "1"
+                name = ref[indices[0]] if displaced else " / ".join(row[k] for k in labels) or "1"
                 context = f"Tabla {left.number} · fila {_short(name)} · columna {_short(left.headers[i])}"
                 differences.append(Difference("cell", _short(row[i]), _short(ref[j]), context))
     return differences, checked

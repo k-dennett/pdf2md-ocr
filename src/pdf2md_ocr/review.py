@@ -201,7 +201,7 @@ def _review_page(number, page, source, prediction, markdown, images, token_limit
     body = "\n".join(source.body)
     margins = "\n".join(source.margins)
     has_visual = bool(source.pictures or source.tables)
-    ink, uncovered = page_coverage(page, source.boxes)
+    ink, uncovered = page_coverage(page, source.boxes) if page is not None else (None, False)
     issues = assess_text(
         raw=raw,
         body=body,
@@ -262,6 +262,16 @@ def _review_page(number, page, source, prediction, markdown, images, token_limit
             review.resolve("backup")
             review.adjustments.append("Formulario editable con recorte de referencia para cotejar los rótulos")
     return review
+
+
+def render_linear(lines):
+    """Apply the usual text checks even when no layout engine was needed."""
+    sections = {n: "\n\n".join(rows) for n, rows in lines.items()}
+    pages = [
+        _review_page(n, None, PageContent(body=rows), None, sections[n], False, None, 0)
+        for n, rows in lines.items()
+    ]
+    return RenderedDocument("\n\n".join(sections.values()), pages, sections)
 
 
 def _check_pages(result):

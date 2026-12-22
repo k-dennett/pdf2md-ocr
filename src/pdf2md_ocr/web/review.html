@@ -128,6 +128,12 @@
   <div class="row"><h2>Decisiones de revisión</h2><span class="spacer"></span><button id="close" aria-label="Cerrar">×</button></div>
   <p id="summary"></p>
   <p id="storage"></p>
+  <div class="row timer">
+    <button id="timer-toggle">Medir revisión</button>
+    <output id="elapsed" aria-label="Tiempo de revisión" aria-live="off">00:00</output>
+    <button id="timer-reset" disabled>Reiniciar</button>
+  </div>
+  <p>El cronómetro es opcional. Se pausa al ocultar esta pestaña. Exporta los segundos de esta sesión antes de recargar o cerrar.</p>
   <p>Exporta una copia para conservar tus decisiones al cambiar de navegador o regenerar el informe. El archivo puede contener datos sensibles.</p>
   <div class="row"><button id="import">Importar JSON</button><button id="export" class="primary">Exportar JSON</button></div>
   <input type="file" id="upload" accept=".json" hidden>

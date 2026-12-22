@@ -1,5 +1,6 @@
-"""Use Docling's model-free PDF reader only for uncomplicated text pages."""
+"""Read uncomplicated digital pages without loading any OCR models."""
 
+import re
 from collections import defaultdict
 from contextlib import closing
 from itertools import pairwise
@@ -85,6 +86,54 @@ def has_native_text(path: Path, pages: tuple[int, int] | None = None) -> bool:
     except (OSError, ValueError, pdfium.PdfiumError):
         # Leave reporting of malformed and encrypted PDFs to the converter.
         return False
+
+
+def _linear_text(page, raw):
+    """Accept a single text object per line in unambiguous reading order."""
+    from .columns import _lines
+
+    # _simple_page has already ruled out paths other than margin rules.
+    if raw.FPDFPage_GetAnnotCount(page) or any(
+        obj.type not in (raw.FPDF_PAGEOBJ_TEXT, raw.FPDF_PAGEOBJ_PATH)
+        or (obj.type == raw.FPDF_PAGEOBJ_PATH and raw.FPDFPath_CountSegments(obj) != 2)
+        for obj in page.get_objects(max_depth=1)
+    ):
+        return None
+    grid = _lines(page)
+    if not grid or any(len(line) != 1 for line in grid):
+        return None
+    width, height = page.get_size()
+    positioned = [line[0] for line in grid]
+    if any(not (0 < y < height and 0 <= left < right <= width) for y, left, right, _ in positioned):
+        return None
+    if any(a[0] - b[0] <= 4 for a, b in pairwise(positioned)):
+        return None
+    # Do not accidentally introduce Markdown or HTML syntax into the output.
+    lines = [row[3] for row in positioned]
+    if any(re.search(r"[*_#|\x60~<>\[\]\\]|^[-+=](?:\s|[-=])|^\d+[.)]\s", line) for line in lines):
+        return None
+    with closing(page.get_textpage()) as layer:
+        extracted = [" ".join(s.split()) for s in layer.get_text_bounded(errors="replace").splitlines() if s.strip()]
+    return lines if extracted == lines else None
+
+
+def read_linear_text(path, span, formats):
+    """Fall back to the usual Docling reader if any selected line is uncertain."""
+    import pypdfium2 as pdfium
+
+    from .review import render_linear
+
+    pages = {}
+    try:
+        with pdfium.PdfDocument(path) as pdf:
+            for number in range(span[0], span[1] + 1):
+                with closing(pdf[number-1]) as page:
+                    if not (lines := _linear_text(page, pdfium.raw)):
+                        return None
+                    pages[number] = lines
+    except (OSError, IndexError, ValueError, RuntimeError, pdfium.PdfiumError):
+        return None
+    return {fmt: render_linear(pages) for fmt in formats}
 
 
 def create_native_converter(include_images: bool):

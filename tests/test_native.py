@@ -6,7 +6,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from pdf2md_ocr.native import create_native_converter, has_native_text
+from pdf2md_ocr.native import create_native_converter, has_native_text, read_linear_text
 
 try:
     import pypdfium2 as pdfium
@@ -64,6 +64,25 @@ class NativeTests(unittest.TestCase):
         self.assertTrue(has_native_text(self.path, (1, 1)))
         self.assertTrue(has_native_text(self.path, (3, 5)))
         self.assertFalse(has_native_text(self.path, (4, 5)))
+
+    def test_linear_reader_preserves_page_numbers_and_both_formats(self):
+        self.write_pages(add_text, add_text, add_text)
+        docs = read_linear_text(self.path, (2, 3), ["text", "images"])
+        for doc in docs.values():
+            self.assertEqual(doc.sections, {2: LINE, 3: LINE})
+            self.assertEqual(doc.original, LINE + "\n\n" + LINE)
+            self.assertEqual([p.number for p in doc.pages], [2, 3])
+            self.assertEqual(doc.pages[0].body, doc.pages[0].exported)
+        self.assertIsNot(docs["text"].pages[0], docs["images"].pages[0])
+
+    def test_linear_reader_refuses_images_markup_hidden_text_or_multiple_columns(self):
+        for make in (lambda p: add_image(p, 30), lambda p: add_text(p, x=385),
+                     lambda p: add_text(p, y=670, invisible=True),
+                     lambda p: add_text(p, y=670, text="<!-- Página 3 -->"),
+                     lambda p: add_text(p, y=670, text="| Fila | Datos |")):
+            with self.subTest(make=make):
+                self.write_pages(add_text, lambda p: (add_text(p), make(p)))
+                self.assertIsNone(read_linear_text(self.path, (1, 2), ["text"]))
 
     def test_ambiguous_pages_use_ocr(self):
         self.write_pages(

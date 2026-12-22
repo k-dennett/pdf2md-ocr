@@ -13,16 +13,17 @@ from urllib.parse import quote
 
 import pypdfium2 as pdfium
 
-from .confidence import SEVERITY, confidence, notices
-from .critical import LABELS, compare_page, visible
+from .confidence import AUDIT_LABELS, SEVERITY, confidence, notices
+from .continuations import LABELS as TABLE_LINKS, boundary, continuation
+from .critical import compare_page, visible
 from .critical_tables import split_tables
 from .critical_types import Difference
+from .decisions import MARKER, SPLIT_MARKER
 from .jobs import OUTPUT_DIRS, digest_path, selection_suffix
 from .reports import PageReview, _write, load_review
 from .routing import _page_engine, _selected_pages
 
 
-_MARKER = re.compile(r"^\s*<!--\s*Página\s+([0-9]+)\s*-->\s*$")
 _SOURCES = {
     "pdf": "Texto del PDF", "reference": "Otra lectura", "blank": "En blanco",
     "background": "Fondo decorativo", "missing": "Falta la página en el Markdown",
@@ -42,6 +43,7 @@ class AuditPage:
     gaps: list[str] = field(default_factory=list)
     warnings: list[tuple[str, str]] = field(default_factory=list)
     reference: str = field(default="", repr=False)
+    continuation: str | None = None
 
 
 def _sections(path: Path, count: int) -> dict[int, str]:
@@ -51,7 +53,9 @@ def _sections(path: Path, count: int) -> dict[int, str]:
     body = []
     with path.open(encoding="utf-8-sig") as source:
         for line in source:
-            marker = _MARKER.fullmatch(line)
+            if SPLIT_MARKER.match(line):
+                raise ValueError("El Markdown divide páginas en mitades. Usa la conversión con --split none.")
+            marker = MARKER.fullmatch(line)
             if not marker:
                 body.append(visible(line) if "![" in line else line)
                 continue
@@ -101,7 +105,7 @@ def _pdf_reading(pdf, number):
             return "pdf", text.get_text_bounded(errors="replace")
 
 
-def audit_document(pdf, markdown, reference=None, ranges=None) -> list[AuditPage]:
+def audit_document(pdf, markdown, reference=None, ranges=None, *, check_paragraphs=False) -> list[AuditPage]:
     if reference and reference.samefile(markdown):
         raise ValueError("La referencia debe ser una lectura distinta del Markdown que se revisa.")
     key, metadata = _metadata(markdown, pdf)
@@ -133,6 +137,11 @@ def audit_document(pdf, markdown, reference=None, ranges=None) -> list[AuditPage
             results.append(current)
             if source in {"pdf", "reference"}:
                 comp = compare_page(primary[n], text)
+                if source == "pdf" and comp.tables:
+                    from .columns import compare_columns
+
+                    with closing(doc[n-1]) as page:
+                        compare_columns(page, primary[n], comp)
                 current.tables, current.cells = comp.tables, comp.cells
                 current.observations = comp.observations
                 for item in comp.differences:
@@ -152,6 +161,23 @@ def audit_document(pdf, markdown, reference=None, ranges=None) -> list[AuditPage
                     current.gaps.append("Hay texto en el Markdown de una página sin texto en el PDF")
                 if current.tables:
                     current.gaps.append("Sin referencia para contrastar las celdas")
+    previous = None
+    last = None
+    for p in results:
+        current = boundary(primary[p.number]) if p.tables else None
+        if last == p.number - 1:
+            p.continuation = continuation(previous, current)
+            if p.continuation in {"changed_columns", "split_row"}:
+                p.gaps.append(f"Tabla entre páginas {last} y {p.number} · {TABLE_LINKS[p.continuation]}")
+        last, previous = p.number, current
+    if check_paragraphs:
+        from .passages import passage_gaps
+
+        pages = {p.number: p for p in results if p.source != "missing"}
+        readings = {n: primary[n] for n in pages}
+        references = {n: p.reference for n, p in pages.items() if p.reference}
+        for n, issue in passage_gaps(readings, references):
+            pages[n].changes.append(issue)
     return results
 
 
@@ -179,7 +205,7 @@ def _summary(c):
         f"{c['unavailable']} sin referencia legible · {c['blank'] + c['background']} en blanco o decorativas · "
         f"{c['missing']} sin página en el Markdown\n\n"
         f"**{alerts} en {flagged}** · {c['changes'] - c['one']} con valores distintos "
-        f"y {c['one']} con datos en una sola lectura.\n\n"
+        f"y {c['one']} con contenido en una sola lectura.\n\n"
         f"Páginas con datos reconocidos para comparar · {c['checked']}  \n"
         f"Datos de texto revisados · {c['observations']}  \nCeldas contrastadas · {c['cells']}  \n"
         f"Tablas editables · {c['tables']}  \nTablas en páginas sin celdas contrastadas · {c['unverified']}  \n"
@@ -214,10 +240,22 @@ def _report(pdf, markdown, reference, report, pages, counts):
         for p in pages:
             for d in p.changes:
                 lines.append(
-                    f"| [{p.number}]({_link(pdf, report)}#page={p.number}) | {LABELS[d.kind]} "
+                    f"| [{p.number}]({_link(pdf, report)}#page={p.number}) | {AUDIT_LABELS[d.kind]} "
                     f"| {_escape(d.primary) or '—'} | {_escape(d.reference) or '—'} "
                     f"| {_SOURCES[p.source]} | {_escape(d.context)} |"
                 )
+    if any(p.continuation for p in pages):
+        lines.extend([
+            "", "## Posibles continuaciones de tabla", "",
+            "Comprueba la última tabla de la primera página y la primera de la siguiente. "
+            "Las filas se conservan en sus páginas originales.", "",
+        ])
+        for p in pages:
+            if p.continuation:
+                a, b = p.number - 1, p.number
+                link = _link(pdf, report)
+                lines.append(f"- [Página {a}]({link}#page={a}) y [página {b}]({link}#page={b}) "
+                             f"· {TABLE_LINKS[p.continuation]}")
     lines.extend([
         "", "## Cobertura por página", "",
         "El texto del PDF permite revisar la exportación y puede compartir errores con el Markdown. "
@@ -233,7 +271,7 @@ def _report(pdf, markdown, reference, report, pages, counts):
         alerts = notices(p)
         trust, reason = confidence(p, alerts)
         level = SEVERITY[alerts[0].severity if alerts else 0]
-        notes = [reason] + [a.reason for a in alerts if a.code not in LABELS]
+        notes = [reason] + [a.reason for a in alerts if a.code not in AUDIT_LABELS]
         lines.append(
             f"| {p.number} | {_SOURCES[p.source]} | {p.observations} | {p.cells} | {p.tables} "
             f"| {len(p.changes)} | {trust} | {level} | {_escape(' '.join(notes))} |"
@@ -253,6 +291,9 @@ def _file(path, relative, ranges):
 def run_audit(pdfs, input_dir, args):
     from .collection import Collection
 
+    if not pdfs:
+        print("No hay PDF para revisar en la carpeta seleccionada.", file=sys.stderr)
+        return 1
     folder = args.output / "reports" / "critical"
     collection = Collection(folder, args.export_json)
     index = folder / "RESUMEN.md"
@@ -298,7 +339,7 @@ def run_audit(pdfs, input_dir, args):
     failures = []
     for pdf, markdown, reference, target in jobs:
         try:
-            pages = audit_document(pdf, markdown, reference, args.pages)
+            pages = audit_document(pdf, markdown, reference, args.pages, check_paragraphs=args.check_paragraphs)
             counts = _counts(pages)
             if not args.dry_run:
                 relative = pdf.relative_to(input_dir)
@@ -311,7 +352,7 @@ def run_audit(pdfs, input_dir, args):
             name = _escape(str(pdf.relative_to(input_dir)))
             for p in pages:
                 if p.changes:
-                    kinds = ", ".join(dict.fromkeys(LABELS[d.kind].lower() for d in p.changes))
+                    kinds = ", ".join(dict.fromkeys(AUDIT_LABELS[d.kind].lower() for d in p.changes))
                     flagged.append(
                         f"- [{name}]({_link(target, index)}) · [página {p.number} del PDF]"
                         f"({_link(pdf, index)}#page={p.number}) · {kinds}"
@@ -353,4 +394,15 @@ def run_audit(pdfs, input_dir, args):
         except OSError as exc:
             print(f"Error al guardar el resumen. {exc}", file=sys.stderr)
             return 1
-    return int(bool(failures or totals["missing"]))
+    if failures or totals["missing"]:
+        return 1
+    if args.fail_on:
+        threshold = {"critical": 3, "important": 2, "any": 1}[args.fail_on]
+        pending = sum(
+            page["review"]["priority"] >= threshold
+            for doc in collection.documents for page in doc["pages"]
+        )
+        if pending:
+            print(f"Revisión pendiente · páginas que alcanzan el umbral: {pending}. Consulta {collection.report}.")
+            return 3
+    return 0

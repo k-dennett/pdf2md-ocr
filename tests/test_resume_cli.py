@@ -89,6 +89,25 @@ class ResumeCliTests(unittest.TestCase):
         self.run_selection()
         self.load.assert_not_called()
 
+    def test_upgrade_preserves_completed_legacy_layout_even_with_manual_edits(self):
+        from pdf2md_ocr.jobs import digest_path
+
+        self.run_selection()
+        for markdown, _ in self.outputs.values():
+            key = digest_path(self.output, markdown)
+            previous = key.read_text()
+            self.assertIn("+columns-v1", previous)
+            self.assertIn("+linear-v1", previous)
+            key.write_text(previous.replace("+columns-v1", "").replace("+linear-v1", ""))
+            markdown.write_text("Corrección manual")
+        self.load.reset_mock()
+        self.run_selection()
+        self.load.assert_not_called()
+        for markdown, _ in self.outputs.values():
+            self.assertEqual(markdown.read_text(), "Corrección manual")
+        self.run_selection("--force")
+        self.assert_reads(self.all_reads)
+
     def test_dry_run_with_and_without_force_never_changes_pending_work(self):
         self.run_selection("--dry-run")
         self.assertFalse(self.output.exists())
@@ -141,6 +160,36 @@ class ResumeCliTests(unittest.TestCase):
         for markdown, _ in self.outputs.values():
             self.assertNotIn("original", markdown.read_text())
 
+    def test_pdf_change_mid_block_does_not_poison_a_resume(self):
+        def changing_pdf(pdf, **kwargs):
+            if kwargs["page_range"] == (3, 3):
+                pdf.write_text("revision")
+            return self.read_page(pdf, **kwargs)
+
+        self.convert.side_effect = changing_pdf
+        self.assertIn("El PDF cambió", self.run_selection(status=1))
+        self.assertFalse(list(self.output.rglob("*.block")))
+        self.assertFalse(list(self.output.rglob("*.md")))
+        self.pdf.write_text("original")
+        self.load.reset_mock()
+        self.convert.side_effect = self.read_page
+        self.run_selection()
+        self.assert_reads(self.all_reads)
+
+    def test_prevent_overwrite_if_destination_changed_while_reading(self):
+        edited = self.outputs["embedded"][0]
+
+        def editing(pdf, **kwargs):
+            if kwargs["page_range"] == (7, 7):
+                edited.parent.mkdir(parents=True)
+                edited.write_text("Edición manual")
+            return self.read_page(pdf, **kwargs)
+
+        self.convert.side_effect = editing
+        self.assertIn("conservar la edición", self.run_selection(status=1))
+        self.assertEqual(edited.read_text(), "Edición manual")
+        self.assertFalse(self.outputs["placeholder"][0].exists())
+
     def test_resume_each_format_independently(self):
         self.interrupt()
         self.run_selection("--format", "text")
@@ -172,6 +221,24 @@ class ResumeCliTests(unittest.TestCase):
         self.run_selection("--model", "smoldocling")
         self.assertEqual(self.load.call_args.args[-1], "smoldocling")
         self.assertIn("SmolDocling", report.read_text().splitlines()[2])
+
+    def test_edit_between_the_two_exports_is_not_overwritten(self):
+        from pdf2md_ocr import cli
+
+        publish = cli.publish
+        edited = self.outputs["embedded"][0]
+
+        def edit_second(*args, **kwargs):
+            result = publish(*args, **kwargs)
+            edited.parent.mkdir(parents=True, exist_ok=True)
+            edited.write_text("Edición del segundo archivo")
+            return result
+
+        with patch.object(cli, "publish", edit_second):
+            log = self.run_selection(status=1)
+        self.assertIn("otro --output", log)
+        self.assertEqual(edited.read_text(), "Edición del segundo archivo")
+        self.assertTrue(self.outputs["placeholder"][0].is_file())
 
     def test_interrupt_between_publishing_formats_only_keeps_unfinished_blocks(self):
         from pdf2md_ocr import cli

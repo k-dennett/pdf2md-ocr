@@ -125,6 +125,24 @@ class VisualTests(unittest.TestCase):
     def save(self, records):
         self.decisions.write_text(json.dumps({"version": 1, "decisions": records}))
 
+    def test_preserve_maehr_markers_and_gate_only_unresolved_pages(self):
+        raw = self.md.read_bytes().replace("Página ".encode(), b"pdf-page: ")
+        self.md.write_bytes(raw)
+        self.invoke("--visual-review", "--export-json", "--fail-on", "critical", status=3)
+        first, second = self.model()["docs"][0]["pages"]
+        self.assertEqual(second["number"], 2)
+        self.assertEqual(first["items"][0]["primary"], "16")
+        self.save(correction(first, "16", "15"))
+        self.invoke("--apply-review", self.decisions, "--fail-on", "critical", status=3)
+        self.save(correction(first, "16", "15") | correction(first, "20 días", "30 días", 1))
+        self.invoke("--apply-review", self.decisions, "--fail-on", "any", "--export-json")
+        self.assertEqual(self.copy.read_bytes(), raw.replace(b"16", b"15").replace(b"20 ", b"30 "))
+        self.assertEqual(self.md.read_bytes(), raw)
+        summary = json.loads(self.index.with_name("collection.json").read_text())["summary"]
+        self.assertEqual((summary["pending"], summary["corrected"]), (0, 2))
+        value, applied = resolve(first, correction(first, "16", "<!-- pdf-page: 2 -->"))
+        self.assertEqual((value, applied), (first["text"], {}))
+
     def test_report_crops_and_escapes_input(self):
         first, second = self.review()
         self.assertEqual(first["confidence"], "Baja")

@@ -18,7 +18,7 @@ from pdf2md_ocr.fallback import apply_retry, needs_retry
 from pdf2md_ocr.headings import recover_headings
 from pdf2md_ocr.images import generate_picture_images
 from pdf2md_ocr.jobs import OUTPUT_DIRS, method_name, plan_job, record_digest
-from pdf2md_ocr.native import create_native_converter
+from pdf2md_ocr.native import create_native_converter, read_linear_text
 from pdf2md_ocr.pipeline import checkpoints, describe, iter_blocks, preview, weak_reading
 from pdf2md_ocr.progress import Progress
 from pdf2md_ocr.reports import Review, load_review, report_path, save_review, write_report
@@ -182,6 +182,11 @@ def convert_job(job, args, converters, images_needed, model, progress):
     def read(engine, span):
         nonlocal reading_seconds, retry_seconds
         start = monotonic()
+        if engine == "native" and job.plan and span:
+            simple = read_linear_text(job.pdf, span, job.destinations)
+            if simple:
+                reading_seconds += monotonic() - start
+                return simple
         if engine not in converters:
             progress.update(f"Preparando {method_name(engine)}")
             options = {}
@@ -226,11 +231,17 @@ def convert_job(job, args, converters, images_needed, model, progress):
                 doc.format_ocr(defer_structure=bool(job.plan))
             for page in doc.pages:
                 page.method = method_name(engine)
+        if engine == "layout":
+            from .columns import realign_documents
+
+            realign_documents(job.pdf, documents)
         return documents
 
     # Stream completed blocks into private temporary files. A partial conversion
     # never replaces the previous Markdown, even on an interrupted second reading.
     with checkpoints(job, args.output) as cache, TemporaryDirectory(dir=args.output) as tmp:
+        job.check_source()
+        job.check_destinations()
         if args.force:
             cache.clear()
             # A forced refresh may be interrupted even if an older result
@@ -261,6 +272,8 @@ def convert_job(job, args, converters, images_needed, model, progress):
                     if [p.number for p in output.pages] != expected:
                         raise ValueError("La conversión no contiene todas las páginas en orden.")
                     output.write(Path(tmp) / fmt)
+        job.check_source()
+        job.check_destinations()
         warnings = []
         for fmt, destination in job.destinations.items():
             review = publish(
@@ -287,6 +300,8 @@ def publish(job, args, output, source, destination, progress, cache, reading_sec
         " ".join(output.notices) or None, method_name(fallback) if fallback else None,
         reading_seconds=reading_seconds, retry_seconds=retry_seconds, resumed_pages=resumed,
     )
+    job.check_source()
+    job.check_destination(destination)
     record_digest(args.output, destination, "")
     source.replace(destination)
     save_review(args.output, destination, review, args.quality_report)
@@ -445,6 +460,14 @@ def build_parser():
         help="Añade a --audit otra lectura por página. Útil para escaneos y tablas editables.",
     )
     audit.add_argument(
+        "--check-paragraphs", action="store_true",
+        help="Busca fragmentos de prosa omitidos o desplazados entre las páginas de --audit.",
+    )
+    audit.add_argument(
+        "--fail-on", choices=("critical", "important", "any"),
+        help="Termina con código 3 si quedan avisos críticos, importantes o de cualquier gravedad.",
+    )
+    audit.add_argument(
         "--export-json", action="store_true",
         help="Añade a --audit la procedencia de párrafos, tablas, celdas y figuras en collection.json.",
     )
@@ -485,10 +508,12 @@ def run():
     args = parser.parse_args()
     if args.apply_review:
         args.visual_review = True
-    if (args.visual_review or args.export_json) and not args.audit:
+    if (args.visual_review or args.export_json or args.check_paragraphs) and not args.audit:
         parser.error("Usa --audit con la carpeta o el archivo Markdown que quieres revisar.")
     if args.reference and not args.audit:
         parser.error("--reference requiere --audit con el Markdown que quieres comprobar.")
+    if args.fail_on and (not args.audit or args.dry_run):
+        parser.error("--fail-on requiere --audit sin --dry-run para comprobar los informes finales.")
     if args.audit and (args.doctor or args.list_models or args.download_model or args.force
                        or args.fallback_model or args.model or args.mode != "auto"):
         parser.error("--audit solo revisa archivos existentes. Omite las opciones de conversión.")
@@ -499,6 +524,8 @@ def run():
     if args.fallback_model == model:
         parser.error("Elige un modelo distinto al principal para --fallback-model.")
     if args.download_model:
+        if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
+            parser.error("Descarga los modelos en un Mac con Apple Silicon. La revisión con --audit no los requiere.")
         if args.download_model is not True:
             if args.model and args.model != args.download_model:
                 parser.error("Elige un solo modelo para descargar.")
@@ -587,10 +614,12 @@ def run():
                 if args.quality_report:
                     print(f"  -> {report_path(args.output, destination)}")
         return int(bool(failed))
-    if any(job.uses_models for job in pending) and (
+    if any(job.uses_models or job.engine == "native" or any(e == "native" for _, e in job.plan)
+           for job in pending) and (
         platform.system(), platform.machine()
     ) != ("Darwin", "arm64"):
-        parser.error("El OCR requiere un Mac con Apple Silicon y Python nativo para arm64.")
+        parser.error("La conversión requiere un Mac con Apple Silicon y Python nativo para arm64. "
+                     "Puedes revisar el Markdown existente con --audit.")
 
     converters = {}
     images_needed = set()

@@ -217,6 +217,13 @@ def _facts(source: str) -> dict[str, list[_Fact]]:
         period = _fold(deadline[3] or "")
         add("deadline", *deadline.span(), f"{_COUNTS.get(count, count)}-{unit[0]}-{period[:3]}")
     for percent in _PERCENT.finditer(text):
+        # Escaped spaces around a year in a URL can look like "202006%".
+        # PDF line wrapping may introduce whitespace after the first %20.
+        prefix = text[max(0, percent.start() - 40):percent.start()]
+        following = text[percent.end():percent.end()+2]
+        if (percent[0].endswith("%") and re.fullmatch(r"[\da-fA-F]{2}", following)
+                and re.search(r"(?:%|%[\da-fA-F]{2}\s*|/[\w.-]*)$", prefix)):
+            continue
         add("percent", *percent.span(), _number(percent[1]))
     for price in _AMOUNT.finditer(text):
         unit = _fold(price[2] or price[5])

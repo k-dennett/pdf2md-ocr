@@ -1,0 +1,472 @@
+[
+  {
+    "name": "biblioteca",
+    "split": "desarrollo",
+    "pdf": "de25f35906322ea2cd713c130ead127bc38e28a59357810268bb1bf5582ab30c",
+    "reference": "0782bf0d359bbf6971746a6b746a5d71ad2e72f8c8a5ec954b7ca46a1c8f3471",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0017-A",
+          "date": "06/03/2025",
+          "article": "15",
+          "deadline": "30 días hábiles"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0017-A",
+          "date": "06/03/2025",
+          "amount": "$1.500.000",
+          "resolution": "412"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Inés Rojas",
+          "folio": "0017-A",
+          "date": "06/03/2025",
+          "percent": "75 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$1.500.000",
+          "percent": "75 %",
+          "name": "Inés Rojas"
+        }
+      }
+    ]
+  },
+  {
+    "name": "huerto",
+    "split": "desarrollo",
+    "pdf": "fc030a25b19b929a30e016b1d69e513a7b0b99083c91bcc09f23f3f7af930479",
+    "reference": "1a24829b6408774bca683550274ab79dd81144ce39d70176fda1c801a548d76e",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0028-H",
+          "date": "17/04/2025",
+          "article": "8",
+          "deadline": "14 días"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0028-H",
+          "date": "17/04/2025",
+          "amount": "$284.500",
+          "resolution": "508"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Mario Peña",
+          "folio": "0028-H",
+          "date": "17/04/2025",
+          "percent": "82,5 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$284.500",
+          "percent": "82,5 %",
+          "name": "Mario Peña"
+        }
+      }
+    ]
+  },
+  {
+    "name": "radio",
+    "split": "desarrollo",
+    "pdf": "5e626d4e193f1736acce646193a7c83e656fa2fc456fe1e1a78aa20ee7bd2fbb",
+    "reference": "4a65af59c13c2bc89663d63b9352b74daaf5467d5a56bde4179f620363e5d523",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0104-R",
+          "date": "23/05/2025",
+          "article": "22",
+          "deadline": "48 horas"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0104-R",
+          "date": "23/05/2025",
+          "amount": "$93.800",
+          "resolution": "1223"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Celia Muñoz",
+          "folio": "0104-R",
+          "date": "23/05/2025",
+          "percent": "91 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$93.800",
+          "percent": "91 %",
+          "name": "Celia Muñoz"
+        }
+      }
+    ]
+  },
+  {
+    "name": "bicicletas",
+    "split": "desarrollo",
+    "pdf": "c6baac93a3e1056c13fd388b74f3b84b648e9f67e495fa90cab89ffe09553415",
+    "reference": "cc2a854f66bbe0e1418fb7feba9c58daf842c864b24464c39c824748e587a04d",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0129-B",
+          "date": "09/06/2025",
+          "article": "6",
+          "deadline": "10 días corridos"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0129-B",
+          "date": "09/06/2025",
+          "amount": "$615.420",
+          "resolution": "904"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Tomás Vera",
+          "folio": "0129-B",
+          "date": "09/06/2025",
+          "percent": "60 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$615.420",
+          "percent": "60 %",
+          "name": "Tomás Vera"
+        }
+      }
+    ]
+  },
+  {
+    "name": "archivo",
+    "split": "desarrollo",
+    "pdf": "b959b85233cb7098c5cdf844ede8f8a3a8efa69452633c3625c7ce9dffcee2b8",
+    "reference": "1380fe266f910efe19b579529b0271287fd889b19ea5a8cd95a7bde35731f0dd",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0207-M",
+          "date": "31/07/2025",
+          "article": "31",
+          "deadline": "3 semanas"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0207-M",
+          "date": "31/07/2025",
+          "amount": "$850.000",
+          "resolution": "2116"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Elena del Río",
+          "folio": "0207-M",
+          "date": "31/07/2025",
+          "percent": "88 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$850.000",
+          "percent": "88 %",
+          "name": "Elena del Río"
+        }
+      }
+    ]
+  },
+  {
+    "name": "feria",
+    "split": "desarrollo",
+    "pdf": "82939155874f2522692f85582891d8b004ae3f2d18010993e9a25816a102327a",
+    "reference": "03a8bcb104a2829f4cdb1dbf0b7c3ad10beaca9290652f1b392baf2c8534ed43",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0312-F",
+          "date": "12/08/2025",
+          "article": "12 bis",
+          "deadline": "72 horas"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0312-F",
+          "date": "12/08/2025",
+          "amount": "$1.260.000",
+          "resolution": "304"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Paula López",
+          "folio": "0312-F",
+          "date": "12/08/2025",
+          "percent": "70 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$1.260.000",
+          "percent": "70 %",
+          "name": "Paula López"
+        }
+      }
+    ]
+  },
+  {
+    "name": "coro",
+    "split": "desarrollo",
+    "pdf": "1c2be2c1245743d41e809acc6dfc13d93ce3ccf7ed41806196667cd7fadf9277",
+    "reference": "2dee3a0cfb0f212fb627a20470fbd7a22c40aedcd29146cec76b4df2cd83d4dc",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0405-C",
+          "date": "18/09/2025",
+          "article": "9",
+          "deadline": "15 días"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0405-C",
+          "date": "18/09/2025",
+          "amount": "$76.050",
+          "resolution": "760"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Sofía Vidal",
+          "folio": "0405-C",
+          "date": "18/09/2025",
+          "percent": "95 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$76.050",
+          "percent": "95 %",
+          "name": "Sofía Vidal"
+        }
+      }
+    ]
+  },
+  {
+    "name": "agua",
+    "split": "desarrollo",
+    "pdf": "92b4505cda96578dfa24b8aa1f588cc49e8d4e16422328c4316b9388cfae5145",
+    "reference": "2a1029cd7dc7ccc6408aaeb10d83e953cd9afefb9b089fdd8f2b6e9223f994b5",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0548-G",
+          "date": "29/10/2025",
+          "article": "14",
+          "deadline": "24 horas"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0548-G",
+          "date": "29/10/2025",
+          "amount": "$302.600",
+          "resolution": "1805"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "José León",
+          "folio": "0548-G",
+          "date": "29/10/2025",
+          "percent": "67,5 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$302.600",
+          "percent": "67,5 %",
+          "name": "José León"
+        }
+      }
+    ]
+  },
+  {
+    "name": "telar",
+    "split": "final",
+    "pdf": "c4fbce2c5012a020a7582f962f1e2a2c2313621832ff86dfbea7727dfe74fcda",
+    "reference": "b0f9b9b6c4c706b495f37e7e1e356ba037af35bd899eb9966ef545640f7e5e99",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0081-T",
+          "date": "05/11/2026",
+          "article": "27",
+          "deadline": "21 días hábiles"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0081-T",
+          "date": "05/11/2026",
+          "amount": "$2.040.090",
+          "resolution": "2947"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Ángela Mella",
+          "folio": "0081-T",
+          "date": "05/11/2026",
+          "percent": "87,5 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$2.040.090",
+          "percent": "87,5 %",
+          "name": "Ángela Mella"
+        }
+      }
+    ]
+  },
+  {
+    "name": "faros",
+    "split": "final",
+    "pdf": "5768f450ddfa7ceffb79fd1437b5e60a5f2322a56985308166182f1ad99e8b59",
+    "reference": "8857d57f02d2c3883e8346146e0a5fb6390f776a968e62efa8dd3b9af1a89747",
+    "pages": [
+      {
+        "kind": "digital",
+        "values": {
+          "folio": "0760-L",
+          "date": "14/12/2026",
+          "article": "19",
+          "deadline": "36 horas"
+        }
+      },
+      {
+        "kind": "scan",
+        "values": {
+          "folio": "0760-L",
+          "date": "14/12/2026",
+          "amount": "$109.750",
+          "resolution": "3652"
+        }
+      },
+      {
+        "kind": "form",
+        "values": {
+          "name": "Víctor Solís",
+          "folio": "0760-L",
+          "date": "14/12/2026",
+          "percent": "92 %"
+        }
+      },
+      {
+        "kind": "table",
+        "values": {}
+      },
+      {
+        "kind": "notes",
+        "values": {
+          "amount": "$109.750",
+          "percent": "92 %",
+          "name": "Víctor Solís"
+        }
+      }
+    ]
+  }
+]

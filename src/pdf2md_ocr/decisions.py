@@ -8,7 +8,12 @@ from .critical import _IMAGE
 
 
 TOKEN = re.compile(r"⟦Imagen ([1-9][0-9]*)⟧")
-MARKER = re.compile(r"(?m)^[^\S\n]*<!--[^\S\n]*Página[^\S\n]+([0-9]+)[^\S\n]*-->[^\S\n]*(?:\n|$)")
+# Accept the whole-page markers of maehr/pdf2md without rewriting a user's Markdown.
+MARKER = re.compile(
+    r"(?m)^[^\S\n]*<!--[^\S\n]*(?:Página[^\S\n]+|pdf-page:[^\S\n]*)"
+    r"([0-9]+)[^\S\n]*-->[^\S\n]*(?:\n|$)"
+)
+SPLIT_MARKER = re.compile(r"^\s*<!--\s*pdf-page:\s*\d+\s*;\s*half:", re.M)
 
 
 def identity(*parts):
@@ -22,6 +27,8 @@ def read_markdown(path):
     bom = "\ufeff" if raw.startswith("\ufeff") else ""
     line_end = "\r\n" if "\r\n" in raw else "\n"
     raw = raw.removeprefix(bom).replace("\r\n", "\n")
+    if SPLIT_MARKER.search(raw):
+        raise ValueError("El Markdown divide páginas en mitades. Usa la conversión con --split none.")
     markers = list(MARKER.finditer(raw))
     blocks = {}
     for i, m in enumerate(markers or [None]):
@@ -89,7 +96,7 @@ def _edit(text, record, primary):
     if (not isinstance(old, str) or not isinstance(value, str) or type(offset) is not int
             or offset < 0 or value == old or not value.strip() or "\r" in value
             or "\x00" in value or TOKEN.search(old) or TOKEN.search(value)
-            or re.search(r"<!--\s*Página", value, re.I) or (not old and text.strip())):
+            or re.search(r"<!--\s*(?:Página|pdf-page:)", value, re.I) or (not old and text.strip())):
         return None
     if text[offset:offset + len(old)] != old or offset > len(text):
         if not old or old != primary or text.count(old) != 1:

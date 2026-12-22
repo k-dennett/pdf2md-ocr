@@ -170,6 +170,8 @@ def iter_blocks(job, args, cache, read, model, progress):
         else:
             progress.start_block(label, describe(block))
             docs = read_block(block, job.destinations, read, model, progress)
+            # A multi-page read may span several opens of a file being replaced.
+            job.check_source()
             cache.save(block, docs)
             yield docs, 0
     progress.finish_blocks()

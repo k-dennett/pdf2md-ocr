@@ -7,6 +7,11 @@ from pdf2md_ocr.critical_types import Difference
 
 
 class CriticalTextTests(unittest.TestCase):
+    def test_percent_escapes_in_a_wrapped_url_are_not_attendance_figures(self):
+        for part in ("ref%202006%20CB", "Ref%20 2006%20Bach", "Ref%20\n2006%20Bach", "/2006%20Bach"):
+            self.assertEqual(count_facts(f"https://ejemplo.invalid/{part}/programa"), 0)
+        self.assertEqual(count_facts("El 60% o 70% de la asistencia. Tasa de 80%de cobertura."), 3)
+
     def test_changes_keep_what_each_reading_said(self):
         cases = (
             ("article", "Rige el art. {} de la ley.", "15", "16"),

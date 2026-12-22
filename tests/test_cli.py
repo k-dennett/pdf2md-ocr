@@ -147,6 +147,22 @@ class CliTests(unittest.TestCase):
         self.load.assert_not_called()
         self.assertFalse(self.output.exists())
 
+    def test_non_apple_model_commands_and_text_conversion_explain_audit(self):
+        with patch("platform.system", return_value="Linux"):
+            self.detect.return_value = True
+            for args in ((), ("--download-model",)):
+                self.assertEqual(self.invoke(*args), 2)
+                self.assertIn("--audit", self.stderr.getvalue())
+        self.load.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_new_review_options_never_start_a_conversion(self):
+        for flags in (("--check-paragraphs",), ("--fail-on", "critical"),
+                      ("--audit", str(self.source), "--fail-on", "any", "--dry-run")):
+            self.assertEqual(self.invoke(*flags), 2)
+        self.load.assert_not_called()
+        self.assertFalse(self.output.exists())
+
     def test_page_range_has_separate_output_and_cache(self):
         self.assertEqual(self.invoke(source=self.pdf), 0)
         self.text.write_text("complete")

@@ -121,6 +121,8 @@ textarea::selection { background: #ffe294; color: #142b43 }
 dialog { color: var(--ink); border: 0; border-radius: 14px; padding: 25px; width: min(448px,92vw); box-shadow: 0 18px 60px #12273d42 }
 dialog::backdrop { background: #10294270 }
 dialog p { margin: 15px 0; font-size: 14px }
+.timer { flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--line) }
+.timer output { font-variant-numeric: tabular-nums; font-weight: 620 }
 #close { font-size: 20px; border: none }
 @media (max-width: 1060px) {
   aside { display: none }

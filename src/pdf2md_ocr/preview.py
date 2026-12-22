@@ -8,7 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .critical import LABELS
+from .confidence import AUDIT_LABELS
 
 
 def _digital_box(text, position, value):
@@ -65,7 +65,7 @@ def _locate(page, bitmap, image, items):
     lines = None
     with closing(page.get_textpage()) as text:
         for item in items:
-            if item["code"] not in LABELS:
+            if item["code"] not in AUDIT_LABELS:
                 continue
             values = [v for v in (item["reference"], item["primary"]) if v]
             box = None

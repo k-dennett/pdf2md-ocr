@@ -111,6 +111,46 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(just_second, all_pages[1:])
         self.assertEqual(just_second[0]["number"], 2)
 
+    def test_continuation_is_a_link_not_a_merge(self):
+        head = "| Zona | Abril | Julio |\n|---|---|---|\n"
+        left = head + "| Norte | 8 | 4 |\n| Sur | 4 |  |"
+        for body, kind in [
+            (head + "| | | 8 |", "split_row"),
+            (head + "| Centro | 9 | 3 |", "repeated_header"),
+            (head.replace("Julio", "Junio") + "| Centro | 9 | 3 |", "changed_columns"),
+        ]:
+            with self.subTest(kind=kind):
+                text = section(1, left) + section(2, body)
+                self.md.write_text(text)
+                data = self.invoke()
+                schema = json.loads(files("pdf2md_ocr").joinpath("collection.schema.json").read_text())
+                Draft202012Validator(schema).validate(data)
+                doc, = data["documents"]
+                first, second = doc["pages"]
+                table, = second["elements"]
+                self.assertEqual(table["possible_continuation"],
+                                 {"previous_id": first["elements"][0]["id"], "kind": kind})
+                self.assertEqual(len(first["elements"][0]["cells"]), 9)
+                self.assertEqual(len(table["cells"]), 6)
+                self.assertIn("Posibles continuaciones", (self.folder / unquote(doc["report"])).read_text())
+                self.assertEqual(self.md.read_text(), text)
+                if kind != "repeated_header":
+                    self.assertTrue(any("entre páginas 1 y 2" in i["reason"] for i in second["review"]["items"]))
+                page, = self.invoke("--pages", "2")["documents"][0]["pages"]
+                self.assertNotIn("possible_continuation", page["elements"][0])
+
+    def test_similar_but_unrelated_tables_keep_their_own_context(self):
+        head = "| Zona | Abril | Julio |\n|---|---|---|\n"
+        left = head + "| Norte | 8 | 4 |"
+        right = head + "| Sur | 4 | 8 |"
+        for pair in [(left, "## Grupo 2\n\n" + right), (left + "\n\nFin del registro.", right),
+                     (left, left), (left, right.replace("Zona", "Categoría")),
+                     (left, right.replace("Abril", "Julio"))]:
+            self.md.write_text(section(1, pair[0]) + section(2, pair[1]))
+            doc, = self.invoke()["documents"]
+            self.assertNotIn("possible_continuation", doc["pages"][-1]["elements"][-1])
+            self.assertNotIn("Posibles continuaciones", (self.folder / unquote(doc["report"])).read_text())
+
     def test_lookup_example_extracts_one_cell_and_refuses_ambiguous_crops(self):
         table = self.invoke()["documents"][0]["pages"][0]["elements"][2]
         crop = self.root / "value.png"

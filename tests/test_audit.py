@@ -227,6 +227,38 @@ class AuditTests(unittest.TestCase):
         self.invoke("--dry-run", "--reference", self.ref)
         self.assertFalse(self.output.exists())
 
+    def test_gate_reports_missing_data_before_unresolved_critical_alerts(self):
+        self.md.write_text(section(1, "Rige el artículo 16."))
+        self.invoke("--fail-on", "critical", status=1)
+        self.assertIn("2 sin página", self.index.read_text())
+
+    def test_gate_distinguishes_unavailable_evidence_from_disagreement(self):
+        self.invoke("--pages", "2", "--fail-on", "critical")
+        for level in ("important", "any"):
+            self.invoke("--pages", "2", "--fail-on", level, status=3)
+
+    def test_empty_collection_cannot_pass_audit(self):
+        empty = self.root / "empty"
+        empty.mkdir()
+        self.invoke("--fail-on", "any", status=1, pdf=empty, path=empty)
+        self.assertFalse(self.index.exists())
+
+    def test_external_half_pages_are_not_silently_joined(self):
+        self.md.write_text("<!-- pdf-page: 1; half: left -->\nTexto\n<!-- pdf-page: 1; half: right -->\nFin")
+        self.assertIn("mitades", self.invoke("--export-json", status=1))
+
+    def test_passage_check_is_opt_in_and_stays_within_selection(self):
+        lost = "Al término de la jornada cada equipo debe guardar todos los materiales en una caja cerrada."
+        self.md.write_text(section(1, "Inicio.") + section(2, lost) + section(3, ""))
+        self.ref.write_text(section(1, "Inicio.\n\n" + lost) + section(2, "Cierre."))
+        self.invoke("--reference", self.ref, "--fail-on", "any")
+        self.invoke("--reference", self.ref, "--check-paragraphs", "--fail-on", "important", status=3)
+        self.assertIn("Encontrado en la página 2", self.report.read_text())
+        self.invoke("--reference", self.ref, "--check-paragraphs", "--pages", "1", "--fail-on", "critical")
+        selected = self.index.with_name("Acta 1.pages-1-1.critical.md").read_text()
+        self.assertIn("Posible omisión de texto", selected)
+        self.assertNotIn("Encontrado en la página 2", selected)
+
     def test_a_missing_document_does_not_prevent_the_next_report(self):
         (self.root / "A.pdf").write_bytes(self.pdf.read_bytes())
         self.invoke(path=self.md.parent, pdf=self.root, status=1)

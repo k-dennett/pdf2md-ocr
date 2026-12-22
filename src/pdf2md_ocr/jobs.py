@@ -18,6 +18,14 @@ LEGACY_OUTPUT_DIRS = {
 }
 
 
+def _state(path: Path):
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 @dataclass
 class Job:
     pdf: Path
@@ -28,6 +36,20 @@ class Job:
     plan: list[tuple[int, str]]
     uses_models: bool
     model_digest: str
+    source_state: tuple
+    destination_states: dict[Path, tuple | None]
+
+    def check_source(self):
+        if _state(self.pdf) != self.source_state:
+            raise ValueError("El PDF cambió durante la conversión. Repite el comando con la versión definitiva.")
+
+    def check_destinations(self):
+        for path in self.destination_states:
+            self.check_destination(path)
+
+    def check_destination(self, path):
+        if _state(path) != self.destination_states[path]:
+            raise ValueError(f"Cambió {path} durante la conversión. Para conservar la edición usa otro --output.")
 
 
 def method_name(engine):
@@ -75,7 +97,13 @@ def is_current(
             return allow_legacy and destination.stat().st_mtime_ns >= pdf.stat().st_mtime_ns
         if allow_legacy and previous == digest.splitlines()[0].encode("ascii"):
             return True
-        return previous in (digest.encode("ascii"), model_digest.encode("ascii"))
+        # Upgrading must not overwrite a user's completed, possibly edited 0.7
+        # output. Rebuild into a new folder for the new layout improvements.
+        for key in (digest, model_digest):
+            legacy = key.replace("+columns-v1", "").replace("+linear-v1", "")
+            if previous in (key.encode("ascii"), legacy.encode("ascii")):
+                return True
+        return False
 
     if not allow_legacy:
         return False
@@ -101,6 +129,7 @@ def plan_job(
     page_markers: bool = False,
     include_margins: bool = False,
 ) -> Job:
+    source_state = _state(pdf)
     with pdf.open("rb") as source:
         digest = file_digest(source, "sha256").hexdigest()
 
@@ -124,8 +153,12 @@ def plan_job(
         key = models.model_cache_key(model)
         if plan and mode == "auto":
             key = "hybrid-v2+" + key
+            if any(method == "layout" for _, method in plan):
+                key += "+columns-v1"
     if uses_models and fallback_model is not None:
         key += f"+fallback-v2={models.model_cache_key(fallback_model)}"
+    if any(method == "native" for _, method in plan):
+        key += "+linear-v1"
     if page_markers:
         key += "+page-markers"
     if include_margins:
@@ -157,4 +190,7 @@ def plan_job(
             destinations[fmt] = destination
         else:
             current[fmt] = destination
-    return Job(pdf, digest, destinations, engine, current, plan, uses_models, model_digest)
+    job = Job(pdf, digest, destinations, engine, current, plan, uses_models, model_digest,
+              source_state, {dest: _state(dest) for dest in destinations.values()})
+    job.check_source()
+    return job

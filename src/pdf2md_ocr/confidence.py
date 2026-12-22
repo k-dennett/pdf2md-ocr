@@ -6,6 +6,8 @@ from .critical import LABELS
 
 
 SEVERITY = ("Sin aviso", "Leve", "Importante", "Crítica")
+PASSAGE_LABELS = {"omitted": "Posible omisión de texto", "moved": "Posible cambio de página"}
+AUDIT_LABELS = LABELS | PASSAGE_LABELS
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,12 @@ def conversion_status(page) -> tuple[str, int]:
 def notices(page) -> list[Notice]:
     alerts = []
     for diff in page.changes:
+        if diff.kind in PASSAGE_LABELS:
+            reason = ("Comprueba el fragmento junto al salto de página antes de citarlo."
+                      if diff.kind == "moved" else
+                      "No se encontró suficiente texto de este fragmento. Comprueba la transcripción en el PDF.")
+            alerts.append(Notice(diff.kind, 2, PASSAGE_LABELS[diff.kind], reason, "", diff.reference, diff.context))
+            continue
         if diff.primary and diff.reference:
             reason = "Las lecturas dan valores distintos. Comprueba cuál figura en el PDF."
         elif diff.reference:

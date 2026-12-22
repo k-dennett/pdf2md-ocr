@@ -9,6 +9,7 @@ import pypdfium2 as pdfium
 
 from .audit import _escape, _link
 from .confidence import SEVERITY, confidence, notices
+from .continuations import boundary, continuation
 from .decisions import read_markdown, resolve
 from .reports import _write
 
@@ -87,6 +88,7 @@ class Collection:
         elif self.export:
             blocks = read_markdown(markdown)[2]
         with pdfium.PdfDocument(pdf) if self.export else nullcontext() as doc:
+            previous_table = None
             for i, audit in enumerate(pages):
                 number = audit.number
                 view = reviewed["pages"][i] if visual else None
@@ -102,6 +104,16 @@ class Collection:
                         page["elements"] = trace_page(doc, number, text, block["images"])
                         for j, element in enumerate(page["elements"], 1):
                             element["id"] = f"{document['pdf']}#p{number}-{j}"
+                        # Re-evaluate the boundary on the actual exported text.
+                        # A reviewer can add a heading, fix columns or remove a table.
+                        tables = [e for e in page["elements"] if e["type"] == "table"]
+                        if tables:
+                            current = boundary(text)
+                            if previous_table and previous_table[0] == number - 1:
+                                _, before, table_id = previous_table
+                                if kind := continuation(before, current):
+                                    tables[0]["possible_continuation"] = {"previous_id": table_id, "kind": kind}
+                            previous_table = number, current, tables[-1]["id"]
                 document["pages"].append(page)
         document["summary"] = _summary(document["pages"])
         self.documents.append(document)
