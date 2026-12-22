@@ -1,0 +1,30 @@
+name: Informar de un error
+description: Describe un fallo de instalación, conversión, revisión, exportación o MCP.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este informe será público. Usa datos ficticios y elimina rutas personales, credenciales y enlaces privados.
+        Si hay riesgo para los documentos o el equipo, [avisa en privado](https://github.com/k-dennett/pdf2md-ocr/security/advisories/new).
+  - type: input
+    id: entorno
+    attributes:
+      label: Versión y entorno
+      description: Incluye el resultado de pdf2md-ocr --version, la versión de Python, el sistema y el procesador. Si falla la instalación, indica de dónde obtuviste el programa.
+      placeholder: pdf2md-ocr 1.0.0, Python 3.12, macOS 15, Apple M2
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: ¿Cómo se reproduce?
+      description: Incluye el comando o la secuencia de acciones y un ejemplo ficticio breve. Indica el modelo y la página si afectan al resultado.
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: ¿Qué esperabas y qué ocurrió?
+      description: Si cambió un dato, señala qué aparece en el PDF, qué se leyó y si hubo un aviso. Revisa los mensajes antes de pegarlos.
+    validations:
+      required: true

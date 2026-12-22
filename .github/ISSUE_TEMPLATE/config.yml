@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Comunicar una vulnerabilidad en privado
+    url: https://github.com/k-dennett/pdf2md-ocr/security/advisories/new
+    about: Usa este canal si el problema puede exponer documentos o afectar a la seguridad.

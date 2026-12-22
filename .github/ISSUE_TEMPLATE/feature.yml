@@ -1,0 +1,27 @@
+name: Proponer una mejora
+description: Explica qué tarea se dificulta y cómo comprobaríamos que mejora.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        El proyecto está en [mantenimiento](https://github.com/k-dennett/pdf2md-ocr/blob/main/ROADMAP.md).
+        Usa ejemplos ficticios. Omite documentos, rutas, credenciales y datos personales.
+  - type: textarea
+    id: necesidad
+    attributes:
+      label: ¿Qué tarea necesitas resolver y con qué frecuencia?
+      description: Cuéntanos qué haces hoy, con qué tipo de documento y dónde aparece la dificultad.
+    validations:
+      required: true
+  - type: textarea
+    id: criterio
+    attributes:
+      label: ¿Qué resultado sería útil y cómo lo comprobarías?
+      description: Si puedes, aporta un caso breve que permita comparar el resultado actual con el esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: ¿Qué cambio propones?
+      description: Puedes incluir alternativas o limitaciones de tu entorno.
