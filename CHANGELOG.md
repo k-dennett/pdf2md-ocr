@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## 0.2.0 — pendiente de publicación
+## 0.2.0 — 22 de diciembre de 2026
 
 Esta versión añade [revisión por página](README.md#revisar-el-resultado) y una segunda lectura opcional para recuperar texto. Si vienes de la 0.1.0, consulta [cómo actualizar](README.md#actualizar-desde-la-versión-010) antes de regenerar documentos.
 
