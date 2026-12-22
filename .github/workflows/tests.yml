@@ -29,3 +29,38 @@ jobs:
           python -m unittest discover -s tests -v
           pdf2md-ocr --version
           pdf2md-ocr --input examples/sample.pdf --dry-run
+
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          architecture: arm64
+      - name: Build and install the wheel with all dependencies
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist .
+          python -m pip install dist/*.whl
+          python -m pip check
+      - name: Verify the installed CLI
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          test "$(pdf2md-ocr --version)" = "pdf2md-ocr $version"
+          pdf2md-ocr --input examples/sample.pdf --dry-run --model granite-docling \
+            --fallback-model unlimited-ocr-2 --quality-report --page-markers
+      - name: Run all tests without model downloads
+        run: |
+          python - <<'PY'
+          import unittest
+
+          suite = unittest.defaultTestLoader.discover("tests")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped or not result.testsRun:
+              raise SystemExit(1)
+          PY
