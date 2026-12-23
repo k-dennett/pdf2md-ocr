@@ -6,12 +6,14 @@ Usa **Python 3.12**. Para comprobar el entorno, ejecuta `python --version` y `pd
 
 | Tarea | Mac con Apple Silicon | Linux |
 |---|---|---|
-| Crear Markdown a partir de los PDF | Sí, macOS 14 o posterior con Metal y Python arm64 | Sin soporte para la conversión |
+| Crear Markdown a partir de los PDF | Sí, con Metal y Python arm64. Consulta los requisitos de macOS abajo. | Sin soporte para la conversión |
 | Previsualizar el trabajo con `--dry-run` | Sí | Sí |
 | Revisar Markdown existente, guardar correcciones y exportar JSON | Sí | Sí, sin instalar Docling ni MLX |
 | Consultar una colección por MCP | Con el complemento | Con el complemento y `--read-only` |
 | Repetir los controles con errores conocidos | Sí | Sí |
 | Medir conversión y memoria con los motores de la prueba | Sí | Puedes puntuar Markdown ya generado |
+
+El diagnóstico del programa exige macOS 14 o posterior. Comprueba también [qué versión de macOS requiere MLX](https://ml-explore.github.io/mlx/build/html/install.html) para la instalación con pip. Puede exigir una versión posterior. Usa Python 3.12 nativo para Apple Silicon, disponible en [Python.org](https://www.python.org/downloads/macos/) o con `brew install python@3.12`. Reserva unos 10 GB para instalar el programa y el modelo predeterminado, además de espacio para tus archivos.
 
 La prueba local usó un Mac M4 de 16 GB y un contenedor Linux arm64 con Python 3.12. La instalación en Windows y Mac Intel queda sin validar. El diagnóstico `--doctor` comprueba las condiciones para **convertir** en Mac. Para comprobar la **revisión** en Linux usa el ejemplo de abajo.
 

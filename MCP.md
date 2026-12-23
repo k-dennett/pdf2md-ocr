@@ -67,7 +67,7 @@ Genera una [exportación JSON](EXPORT.md) con `--input input_pdfs` y cambia las 
 - **Conversión y consultas.** Quita `--read-only`. Puedes prescindir de `--collection` si quieres empezar solo con la carpeta de PDF. En ese caso, pide al asistente que convierta las páginas que quieres consultar. Por ejemplo, «Lista los documentos, convierte las páginas 1 y 3 del acta y devuelve el Markdown de la página 3».
 - **Cambios en los archivos.** La colección se carga al inicio. Si agregas o cambias PDF, o guardas decisiones nuevas, vuelve a exportar cuando corresponda y reinicia el servidor desde el cliente. Si mueves los PDF o el JSON, comprueba que los enlaces de la exportación sigan apuntando a los originales.
 
-La conversión usa la lectura automática de la herramienta de terminal, con los modelos disponibles en el Mac. [Prepara los modelos antes de trabajar sin conexión](README.md#preparar-el-mac-para-trabajar-sin-conexión). Los resultados nuevos son de texto y duran hasta cerrar la sesión. Para guardar Markdown o revisar imágenes de forma permanente, usa la terminal. Para documentos largos, pide páginas concretas.
+La conversión usa la lectura automática de la herramienta de terminal, con los modelos disponibles en el Mac. [Prepara los modelos antes de trabajar sin conexión](docs/USO.md#preparar-el-mac-para-trabajar-sin-conexión). Los resultados nuevos son de texto y duran hasta cerrar la sesión. Para guardar Markdown o revisar imágenes de forma permanente, usa la terminal. Para documentos largos, pide páginas concretas.
 
 ## Herramientas disponibles
 

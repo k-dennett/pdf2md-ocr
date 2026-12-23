@@ -4,7 +4,7 @@ Esta prueba responde a tres preguntas. ¿Se conserva lo que está escrito en el 
 
 **Validación humana pendiente.** El [protocolo de revisión independiente](VALIDACION.md) incluye el cotejo de las 60 páginas y una prueba cronometrada con y sin visor. Los paquetes usan solo documentos ficticios. Aún no hay una medida de ahorro de tiempo para personas.
 
-[Resultados](#resultados-de-la-versión-100) · [Primera reserva](#qué-ocurrió-en-la-primera-reserva) · [Colección de 19 PDF](#prueba-de-funcionamiento-con-los-19-pdf-locales) · [Cómo se mide](#cómo-se-mide) · [Volver a convertir](#repetir-las-conversiones)
+[Resultados](#resultados-de-la-versión-100) · [Primera reserva](#qué-ocurrió-en-la-primera-reserva) · [Colección de 19 PDF](#prueba-de-funcionamiento-con-los-19-pdf-locales) · [Cómo se mide](#cómo-se-mide) · [Volver a convertir](#repetir-las-conversiones) · [Modelos de OCR](#prueba-local-en-español)
 
 ## Repetir los controles en Mac o Linux
 
@@ -208,7 +208,7 @@ Se señalaron tres posibles continuaciones entre páginas. Las dos partes de cad
 
 Se usó un Mac M4 con 16 GB, macOS 27.3 arm64 y Python 3.12.12. Las [versiones del entorno](benchmarks/es/versiones-macos.txt) permiten acotar las dependencias en un entorno independiente con `python -m pip install -c benchmarks/es/versiones-macos.txt .` en Mac. El archivo describe el entorno de esta prueba, sin exigir esas versiones en otros usos.
 
-Prepara primero los motores [para trabajar sin conexión](README.md#preparar-el-mac-para-trabajar-sin-conexión). El evaluador activa `HF_HUB_OFFLINE=1`. Prueba primero un PDF de desarrollo con cada motor para completar cualquier descarga inicial. Las carpetas de resultados deben ser nuevas para evitar confundir conversiones anteriores con mediciones nuevas.
+Prepara primero los motores [para trabajar sin conexión](docs/USO.md#preparar-el-mac-para-trabajar-sin-conexión). El evaluador activa `HF_HUB_OFFLINE=1`. Prueba primero un PDF de desarrollo con cada motor para completar cualquier descarga inicial. Las carpetas de resultados deben ser nuevas para evitar confundir conversiones anteriores con mediciones nuevas.
 
 ```sh
 python benchmarks/evaluate.py --split desarrollo --engine pdf2md-ocr \
@@ -279,3 +279,37 @@ La carpeta debe contener los mismos nombres que los PDF con extensión `.md` y m
 - `results.json` permite localizar los errores de cada página. `summary.json` reúne métricas por categoría y tiempos por documento, sin reproducir el texto. Se puede usar cualquiera de los dos como `--baseline`.
 - `delta` resta los recuentos de la ejecución de referencia a los de la actual. Un valor negativo en `cell_errors` significa que se perdieron menos celdas. La comparación exige la misma muestra y versión de las métricas.
 - Un archivo de entrada ausente, una medición fallida o una selección incompleta produce código 1. Las discrepancias de calidad se informan aunque el proceso termine correctamente. Para condicionar una entrega a los avisos pendientes, usa [`--fail-on`](COMPATIBILIDAD.md#automatizar-la-revisión).
+
+## Modelos de OCR
+
+Estas mediciones complementan la evaluación de 60 páginas. Usan otros documentos y otras métricas.
+
+### Prueba local en español
+
+Convertimos tres PDF de una página con `--mode ocr` en un **M4 con 16 GB**. Usamos la ficha de ciencias, una carta y un comprobante inclinado de bajo contraste. Medimos la conversión completa de los tres documentos, incluida la carga del modelo y las dos versiones de Markdown, sin contar la descarga.
+
+| Modelo disponible | Descarga | Pico de memoria | Tiempo del lote | Diferencias en 316 palabras y números |
+|---|---:|---:|---:|---:|
+| [Unlimited-OCR 2](https://huggingface.co/mlx-community/Unlimited-OCR-2-bf16) | 6,85 GB | 10,3 GB | 38,0 s | 11 |
+| [Granite Docling 258M](https://huggingface.co/ibm-granite/granite-docling-258M-mlx) | 640 MB | 3,0 GB | 16,1 s | 12 |
+| [SmolDocling 256M](https://huggingface.co/docling-project/SmolDocling-256M-preview-mlx-bf16) | 518 MB | 2,8 GB | 15,9 s | 14 |
+
+**Granite Docling** tardó menos de la mitad que Unlimited-OCR 2 y tuvo una diferencia más. Solo **Unlimited-OCR 2** escribió «Ñuñoa» correctamente. Los tres recuperaron las tres filas de la tabla. En los tres casos, 11 diferencias corresponden al encabezado y al pie de la ficha, excluidos de la salida predeterminada. Para evaluar la página completa, repite la prueba con `--include-margins`.
+
+Usamos la mediana de tres rondas y el mayor consumo del proceso observado en macOS. Contamos palabras y números omitidos, añadidos o cambiados, incluidas las tildes. Es una muestra pequeña con datos ficticios. [Cómo repetir la prueba](CONTRIBUTING.md#comparar-los-modelos).
+
+Solo medimos el M4 de 16 GB. Como referencia, [okraPDF probó Granite Docling con Docling en un M1 de 8 GB](https://okrapdf.com/blog/parse-pdf-offline-docling-chandra-ollama/). El consumo depende del documento y de las demás aplicaciones abiertas.
+
+### Comparación con otros modelos de IA
+
+En una [evaluación de IBM de 20.502 páginas y 12.671 tablas](https://arxiv.org/html/2611.37727v1#S9), Unlimited-OCR 2 superó a Granite Docling 258M en texto y detección de tablas. Los modelos más recientes de IBM lograron mayor similitud de texto. En ambas columnas, un valor más alto es mejor.
+
+| Modelo | Similitud con el texto de referencia | Tablas localizadas | Disponible aquí |
+|---|---:|---:|---|
+| Granite Docling V2 2B | 95,8 % | 70,6 % | No |
+| Granite Docling V2 500M | 94,0 % | 67,7 % | No |
+| MinerU 2.5 Pro | 93,0 % | 72,0 % | No |
+| **Unlimited-OCR 2** | **88,2 %** | **69,2 %** | Sí |
+| Granite Docling 258M | 76,7 % | 50,5 % | Sí |
+
+IBM comparó el texto completo de cada página, incluidas las celdas de tablas. Localizar una tabla no garantiza que cada celda sea correcta. Este estudio usa documentos y criterios distintos de la prueba local. IBM no incluyó SmolDocling en esas dos tablas.

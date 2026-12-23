@@ -2,6 +2,7 @@
 
 ## Mantenimiento posterior a 1.0.0
 
+- El [README en español](README.md) reúne los primeros pasos. La [guía de uso](docs/USO.md) conserva los ejemplos avanzados. Las instrucciones para contribuir se reúnen en [una sola sección](CONTRIBUTING.md#proponer-y-revisar-cambios).
 - [Preparación de la validación humana](VALIDACION.md) con un cotejo independiente y cuatro turnos para comparar la revisión manual y la asistida. Los resultados humanos siguen pendientes.
 - [Demostración de una corrección](README.md#probar-la-revisión-en-cinco-páginas), [canal privado de seguridad](SECURITY.md), formularios de GitHub y revisión de dependencias con Dependabot.
 - [Criterios de mantenimiento de 1.0.x](ROADMAP.md) e indicaciones para distinguir la instalación desde GitHub del proyecto homónimo de PyPI.
@@ -29,13 +30,13 @@
 
 ## 0.5.0 — 22 de diciembre de 2026
 
-- [Revisión visual sin conexión](README.md#revisión-visual-y-correcciones) con `--audit` y `--visual-review`. Permite filtrar avisos por gravedad, documento y página, ampliar el original y consultar ambas lecturas junto al recorte cuando se puede localizar el dato.
+- [Revisión visual sin conexión](docs/USO.md#revisión-visual-y-correcciones) con `--audit` y `--visual-review`. Permite filtrar avisos por gravedad, documento y página, ampliar el original y consultar ambas lecturas junto al recorte cuando se puede localizar el dato.
 - Indicador de confianza por página y motivo de la revisión. Los informes distinguen las discrepancias, la falta de datos comparables y las páginas en blanco o decorativas.
 - Confirmación y corrección manual con opción de reabrir cada aviso. Descarga una copia del Markdown desde el navegador o exporta las decisiones y usa `--apply-review` para aplicarlas a la colección. Si cambia la evidencia, el dato queda pendiente de revisión.
 
 ## 0.4.0 — 22 de diciembre de 2026
 
-- [Revisión de datos críticos](README.md#comprobar-datos-críticos) con `--audit` para un Markdown o una colección, incluidas las ediciones manuales. Usa el texto del PDF o una segunda lectura aportada con `--reference`.
+- [Revisión de datos críticos](docs/USO.md#comprobar-datos-críticos) con `--audit` para un Markdown o una colección, incluidas las ediciones manuales. Usa el texto del PDF o una segunda lectura aportada con `--reference`.
 - Informes locales con enlaces al PDF, valores por página, diferencias en artículos, folios, resoluciones exentas, fechas, plazos, nombres, porcentajes y montos, y páginas sin referencia legible.
 - Comparación de celdas por fila y columna. Los recortes y las tablas sin correspondencia se señalan para revisión manual.
 - Protección de la primera lectura cuando un segundo intento pierde una tabla, no aporta texto o discrepa sobre un dato existente. Comprueba los archivos pendientes con `--dry-run` antes de repetir conversiones de versiones anteriores.
@@ -43,25 +44,25 @@
 
 ## 0.3.0 — 22 de diciembre de 2026
 
-El modo automático elige cómo leer cada página. Consulta [cómo actualizar](README.md#actualizar-a-la-versión-030) antes de regenerar archivos que hayas editado.
+El modo automático elige cómo leer cada página. Antes de regenerar archivos editados, consulta las [instrucciones de actualización a 0.3.0](https://github.com/k-dennett/pdf2md-ocr/blob/v0.3.0/README.md#actualizar-a-la-versión-030).
 
 - El texto sencillo se extrae directamente. Docling analiza tablas y columnas con texto digital. Apple Vision lee escaneos y el modelo visual elegido interviene si hace falta. Las páginas en blanco conservan su número.
 - `--dry-run` muestra cuántas páginas se prevén por método. `--quality-report` indica cuál se usó en cada página.
 - `--pages 1,3,7-10` permite combinar páginas y rangos. Cada página aparece una vez y en el orden del PDF.
-- Para [reanudar una conversión](README.md#reanudar-una-conversión), repite el comando sin `--force`. Se guarda el avance cada ocho páginas seleccionadas. Ajusta la frecuencia con `--block-size`.
+- Para [reanudar una conversión](docs/USO.md#reanudar-una-conversión), repite el comando sin `--force`. Se guarda el avance cada ocho páginas seleccionadas. Ajusta la frecuencia con `--block-size`.
 - Las dos versiones de Markdown comparten la lectura. Si interrumpes la conversión, los archivos anteriores se conservan mientras se completa la selección.
 - Se conserva el texto reconocido dentro de figuras. Si el lector une contenido de dos páginas, el programa puede volver a leerlas por separado. El informe avisa cuando detecta importes separados de sus rótulos.
 
 ## 0.2.0 — 22 de diciembre de 2026
 
-Esta versión añade [revisión por página](README.md#revisar-el-resultado) y una segunda lectura opcional para recuperar texto. Si vienes de la 0.1.0, consulta [cómo actualizar](README.md#actualizar-desde-la-versión-010) antes de regenerar documentos.
+Esta versión añade [revisión por página](docs/USO.md#revisar-el-resultado) y una segunda lectura opcional para recuperar texto. Si vienes de la 0.1.0, consulta las [instrucciones de actualización a 0.2.0](https://github.com/k-dennett/pdf2md-ocr/blob/v0.2.0/README.md#actualizar-desde-la-versión-010) antes de regenerar documentos.
 
 ### Revisión y segunda lectura
 
 - Revisión automática por página con avisos de repeticiones, posibles cortes, texto escaso e imágenes negras o blancas. Los avisos guardados vuelven a mostrarse al omitir archivos al día, incluso con `--dry-run`.
 - Informe de revisión por formato con `--quality-report` y marcas de página opcionales en el Markdown con `--page-markers`.
 - Opción `--include-margins` para conservar encabezados y pies de página reconocidos. Avisos de zonas visibles sin reconocimiento y tablas que no llegaron al Markdown.
-- [Segunda lectura opcional](README.md#recuperar-texto-con-un-segundo-modelo) con `--fallback-model` para recuperar texto en páginas con avisos. El informe indica qué cambió y qué falta revisar.
+- [Segunda lectura opcional](docs/USO.md#recuperar-texto-con-un-segundo-modelo) con `--fallback-model` para recuperar texto en páginas con avisos. El informe indica qué cambió y qué falta revisar.
 - Con `--fallback-model`, Granite y SmolDocling pueden interrumpir una lectura que repite la misma línea en el mismo lugar para que el segundo modelo revise la página. El informe y `--verbose` muestran cuánto tardó cada lectura.
 
 ### Tablas, imágenes y estructura
@@ -78,7 +79,7 @@ Esta versión añade [revisión por página](README.md#revisar-el-resultado) y u
 
 ### Conversión y preparación del Mac
 
-- Guía principal en español, con [traducción al inglés](README.en.md) y recomendaciones para Mac de 8, 16 y 24 GB o más.
+- La versión 0.2.0 incluyó la guía en español, su traducción al inglés y [recomendaciones para Mac de 8, 16 y 24 GB o más](README.md#qué-modelo-elegir).
 - Ayuda, diagnóstico y progreso de la conversión en español.
 - Selección entre Unlimited-OCR 2, Granite Docling 258M y SmolDocling 256M con `--model`.
 - Consulta de modelos con `--list-models` y descarga anticipada con `--download-model`.

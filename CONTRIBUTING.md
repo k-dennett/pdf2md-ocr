@@ -10,9 +10,11 @@ Incluye la versión de `pdf2md-ocr --version`, el sistema operativo, Python, el 
 
 ## Proponer y revisar cambios
 
-En una [propuesta de mejora](https://github.com/k-dennett/pdf2md-ocr/issues/new?template=feature.yml) describe una tarea real, con qué frecuencia se presenta y cómo comprobarías el resultado. Para participar en el cotejo de las referencias o medir el tiempo de revisión, consulta la [guía para coordinar la validación humana](VALIDACION.md).
+Consulta la [hoja de ruta](ROADMAP.md) antes de enviar una [propuesta de mejora](https://github.com/k-dennett/pdf2md-ocr/issues/new?template=feature.yml). Describe una tarea real, con qué frecuencia se presenta y cómo comprobarías el resultado. Para participar en el cotejo de las referencias o medir el tiempo de revisión, consulta la [guía para coordinar la validación humana](VALIDACION.md).
 
 Para corregir un error incluye un ejemplo mínimo que falle antes del cambio. Comprueba las pruebas en Mac y Linux. Si afecta al OCR, repite la conversión relevante en un Mac con los modelos instalados. Si afecta a las correcciones o la exportación, prueba también decisiones y colecciones anteriores.
+
+Si cambia el uso del programa, actualiza la [guía principal en español](README.md) y las guías específicas que correspondan. Revisa `git diff --cached` y deja fuera documentos personales, modelos, registros y resultados generados.
 
 Dependabot comprueba semanalmente las dependencias de Python y GitHub Actions. Antes de aceptar una actualización, revisa su compatibilidad con Python 3.12 y las pruebas de instalación. Para cambios en las acciones, comprueba también los permisos que requieren. La integración es manual.
 
@@ -59,7 +61,7 @@ Ejecuta `python -m unittest discover -s tests -p 'test_visual_review.py'`. Las p
 
 Para comprobar los filtros, abre el [ejemplo de cinco páginas](README.md#probar-la-revisión-en-cinco-páginas) sin decisiones previas. En **Pendientes**, comprueba que hay cuatro páginas críticas y cero importantes. Al pasar a **Todas** con **Importante** seleccionado, debe aparecer la primera página. Tiene dos avisos importantes y tres críticos. Tras corregir los tres datos críticos, esa página debe pasar a prioridad importante. La suma de las tres prioridades pendientes debe coincidir con el total de páginas por revisar.
 
-Para probar el navegador, usa la [revisión visual](README.md#revisión-visual-y-correcciones) con una copia del ejemplo en la que hayas cambiado una cifra. Filtra por gravedad crítica, corrige el valor y descarga el Markdown. Exporta las decisiones, vuelve a generar el informe y comprueba que `--apply-review` genera la misma copia. Cambia la cifra de la referencia y verifica que el programa solicite una nueva revisión. Conserva las muestras con información privada fuera de Git.
+Para probar el navegador, usa la [revisión visual](docs/USO.md#revisión-visual-y-correcciones) con una copia del ejemplo en la que hayas cambiado una cifra. Filtra por gravedad crítica, corrige el valor y descarga el Markdown. Exporta las decisiones, vuelve a generar el informe y comprueba que `--apply-review` genera la misma copia. Cambia la cifra de la referencia y verifica que el programa solicite una nueva revisión. Conserva las muestras con información privada fuera de Git.
 
 ### Resultados de la prueba de 0.5.0
 
@@ -101,7 +103,7 @@ El cliente consulta las páginas por MCP y compara el contenido, las referencias
 
 ## Verificar la conversión en un Mac
 
-Sigue la [guía de instalación](README.md#instalación) o la [versión en inglés](README.en.md#install). Para probar cambios del código sin reinstalar, usa `python -m pip install -e .` o `uv pip install -e .` en el entorno completo.
+Sigue la [guía de instalación](README.md#instalación). Para probar cambios del código sin reinstalar, usa `python -m pip install -e .` o `uv pip install -e .` en el entorno completo.
 
 Con el entorno completo y el [complemento MCP](MCP.md), ejecuta `HF_HUB_OFFLINE=1 python -m unittest discover -s tests -v`. Comprueba que no haya errores ni pruebas omitidas. El flujo de macOS en GitHub Actions también verifica el paquete instalado y la versión de la interfaz de terminal. Para probar el OCR real se necesita Metal y el modelo descargado.
 
@@ -151,7 +153,7 @@ La conversión completa sumó 14 min 47 s entre ambas ejecuciones, con un pico d
 
 ## Comparar los modelos
 
-Para reproducir la [prueba local del README](README.md#prueba-local-en-español) en un Mac con Python 3.12, activa el entorno completo y prepara los tres modelos. Reserva unos 8 GB de disco para los modelos. La prueba usa el tipo de letra Arial de macOS.
+Para reproducir la [prueba local de los tres modelos](EVALUACION.md#prueba-local-en-español) en un Mac con Python 3.12, activa el entorno completo y prepara los tres modelos. Reserva unos 8 GB de disco para los modelos. La prueba usa el tipo de letra Arial de macOS.
 
 ```sh
 pdf2md-ocr --download-model unlimited-ocr-2
@@ -162,14 +164,14 @@ python benchmarks/compare.py
 
 Si tienes 8 GB de memoria, descarga solo Granite Docling y ejecuta `python benchmarks/compare.py --model granite-docling --runs 1`.
 
-La prueba predeterminada reproduce las condiciones de la tabla del README. La referencia incluye 11 palabras y números del encabezado y el pie de la ficha que la exportación predeterminada omite. Para medir el efecto de incluir los márgenes, ejecuta las dos variantes con el mismo modelo.
+La prueba predeterminada reproduce las condiciones de la tabla de la prueba local. La referencia incluye 11 palabras y números del encabezado y el pie de la ficha que la exportación predeterminada omite. Para medir el efecto de incluir los márgenes, ejecuta las dos variantes con el mismo modelo.
 
 ```sh
 python benchmarks/compare.py --model granite-docling --runs 1
 python benchmarks/compare.py --model granite-docling --runs 1 --include-margins
 ```
 
-Compara por separado las diferencias de la ficha, la carta y el comprobante. Las cifras de la tabla del README corresponden a la primera variante con tres rondas.
+Compara por separado las diferencias de la ficha, la carta y el comprobante. Las cifras de la tabla de la prueba local corresponden a la primera variante con tres rondas.
 
 El [programa de prueba](benchmarks/compare.py) usa la ficha de ciencias del repositorio y genera una carta y un comprobante ficticios como PDF de imagen en una carpeta temporal. Cada ronda inicia un proceso por modelo, fuerza el OCR de las tres páginas y guarda ambas versiones. El orden de los modelos rota entre las tres rondas. Los documentos del usuario quedan fuera de la prueba.
 
@@ -185,10 +187,4 @@ La medición publicada se realizó en un Apple M4 con 16 GB, macOS 27.3, Python 
 | Granite Docling 258M | 16,12 / 14,46 / 18,84 s | 11 | 0 | 1 |
 | SmolDocling 256M | 15,86 / 15,63 / 19,87 s | 12 | 1 | 1 |
 
-Los conteos coincidieron en las tres rondas. La prueba de IBM que aparece en el README tiene su propia metodología y un conjunto distinto de documentos.
-
-## Proponer cambios
-
-Consulta la [hoja de ruta](ROADMAP.md) para ubicar la mejora y ver cómo comprobarla.
-
-Incluye una prueba que reproduzca el problema corregido. Mantén sincronizadas las guías en español e inglés. Revisa `git diff --cached` y deja fuera documentos personales, modelos, registros y resultados generados.
+Los conteos coincidieron en las tres rondas. La [prueba de IBM](EVALUACION.md#comparación-con-otros-modelos-de-ia) tiene su propia metodología y un conjunto distinto de documentos.
